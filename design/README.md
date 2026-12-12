@@ -1,6 +1,6 @@
-# Baikal サイト デザインテンプレート
+# Mashu サイト デザインテンプレート
 
-構想段階の Baikal を紹介する静的サイト。ビルド工程や実行時のライブラリ依存はなく、HTTP サーバーでそのまま表示できる。Google Fonts の取得に失敗しても本文と操作は利用できる。
+構想段階の Mashu を紹介する静的サイト。ビルド工程や実行時のライブラリ依存はなく、HTTP サーバーでそのまま表示できる。Google Fonts の取得に失敗しても本文と操作は利用できる。
 
 ## プレビューと検証
 
@@ -31,7 +31,7 @@ node --test tests/landing-motion.test.mjs
 | `landing.js` | 点群の自動回転、端末設定・表示状態による描画制御、目次の開閉補助 |
 | `program.html` | 既存の研究詳細サンプル。今回の刷新対象外 |
 | `tokens.css` / `style.css` | 既存の研究詳細用。トップは読み込まない |
-| `assets/` | 既存の Nyx Foundation ロゴ、既存の Baikal マークを再利用した favicon |
+| `assets/` | 既存の Nyx Foundation ロゴ、既存の Mashu マークを再利用した favicon |
 
 **見た目の刷新では、既存の UI 言語・プログラム情報・図・詳細導線を削除・翻訳・別の内容に置換しない。内容を変える場合は、見た目の変更とは別に承認を得る。** 元の8件の基準は `tests/fixtures/original_programs.json` に保持する。
 
@@ -87,4 +87,4 @@ node --test tests/landing-motion.test.mjs
 
 ## 公開
 
-Cloudflare Workers の公開先は **https://baikal.shoukitsuda.workers.dev**。ルートの `wrangler.jsonc` が `design/` を配信する。既存の CI が `master` への変更をデプロイする。ローカルの表示検証は公開環境を更新しない。
+Cloudflare Workers の公開先は **https://mashu.shoukitsuda.workers.dev**。ルートの `wrangler.jsonc` が `design/` を配信する。既存の CI が `master` への変更をデプロイする。ローカルの表示検証は公開環境を更新しない。

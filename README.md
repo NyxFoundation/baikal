@@ -1,6 +1,6 @@
-# Baikal
+# Mashu
 
-> Widen what humanity can prove and guarantee. Baikal is a research platform specialized in formal verification: every result is checked only by machine-decidable procedures.
+> Widen what humanity can prove and guarantee. Mashu is a research platform specialized in formal verification: every result is checked only by machine-decidable procedures.
 
 ## Vision
 
@@ -10,7 +10,7 @@ The goal is not an AI that produces one-off discoveries. It is research that kee
 
 A Research Program is admitted only if submissions can be judged by a machine: formal proofs, certificates and witnesses, model checking, executable checkers, or a combination. Authority and vague trust are never the basis of verification. Do not conflate a proof inside a mathematical model with real-world validity — the latter is out of scope here.
 
-Research today is fragmented: failures locked in private notes, results no third party can reproduce, new participants repeating the same dead ends, AI claims with unknown grounds, context lost at every handoff. Baikal's first mission is to make reproducibility the standard of research, then grow the largest open market where assignments, research capability, compute, and verification capacity meet.
+Research today is fragmented: failures locked in private notes, results no third party can reproduce, new participants repeating the same dead ends, AI claims with unknown grounds, context lost at every handoff. Mashu's first mission is to make reproducibility the standard of research, then grow the largest open market where assignments, research capability, compute, and verification capacity meet.
 
 ## Core Idea
 
@@ -70,17 +70,17 @@ Squeeze an unknown mathematical quantity from both sides — machine-checked low
 
 ## Market, Attribution, Licensing
 
-Long-term, Baikal is a co-production market for verified progress. What is exchanged is not plausible answers or raw compute, but progress a third party can confirm and the next study can inherit; reward design is deliberately not central yet.
+Long-term, Mashu is a co-production market for verified progress. What is exchanged is not plausible answers or raw compute, but progress a third party can confirm and the next study can inherit; reward design is deliberately not central yet.
 
 Every submission records a responsible human or organization plus model, agent, and harness provenance. Licenses are fixed at program start, and later participants must verify and inherit Frontier results under the same terms.
 
-## What Baikal Is Not
+## What Mashu Is Not
 
 Not an AI chat that returns plausible answers, not a model leaderboard, not a one-off hackathon, not a chain-of-thought collector, not a closed SaaS — and no unverifiable claim counts as a result "because AI said so".
 
 ## Relationship to Yukon
 
-Yukon proves the loop Baikal learns from: verified improvements promoted to a shared repository, everyone resuming from the new baseline. Baikal extends it beyond any single contest or reward scheme, into failure-bearing history, immutable verification contracts, and a portable protocol.
+Yukon proves the loop Mashu learns from: verified improvements promoted to a shared repository, everyone resuming from the new baseline. Mashu extends it beyond any single contest or reward scheme, into failure-bearing history, immutable verification contracts, and a portable protocol.
 
 ## Roadmap: private proof verification on Ethereum
 

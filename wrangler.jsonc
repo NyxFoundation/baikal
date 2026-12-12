@@ -1,7 +1,7 @@
-// Baikal design template — static assets on Cloudflare Workers.
+// Mashu design template — static assets on Cloudflare Workers.
 // Deploy from repo root: npx wrangler deploy
 {
-  "name": "baikal",
+  "name": "mashu",
   "compatibility_date": "2026-11-10",
   "assets": {
     "directory": "./design",
