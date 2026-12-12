@@ -7,7 +7,7 @@
 
 ## Git and delivery conventions
 
-- Remote: `github.com/NyxFoundation/baikal`. **Default branch is `master`** (not `main`). Work lands via feature branches and PRs; history follows Conventional Commits (`docs:`, …) with English subjects and English bodies, while all document content is Japanese.
+- Remote: `github.com/NyxFoundation/mashu`. **Default branch is `master`** (not `main`). Work lands via feature branches and PRs; history follows Conventional Commits (`docs:`, …) with English subjects and English bodies, while all document content is Japanese.
 - Before editing, check `git status` for uncommitted work and confirm the current branch (e.g., `docs/scientific-invention-vision`) relates to the task.
 
 ## Design invariants you must not silently violate
