@@ -126,7 +126,7 @@ class LandingTests(unittest.TestCase):
         self.assertIn("concept stage", source)
         self.assertIn("Beta", source)
         self.assertIn("shared program template", source)
-        self.assertNotIn("get.baikal.dev", source)
+        self.assertNotIn("get.mashu.dev", source)
         self.assertNotIn("data-copy", source)
 
     def test_should_omit_unrequested_disclaimer_for_decorative_art(self):
