@@ -38,4 +38,4 @@ jobs:
       - name: Worker bundles for deploy (dry run only; nothing is deployed)
         run: npx --yes wrangler@4 deploy --dry-run
         env:
-          WRANGLER_HIDE_BANNER: "1"
+          WRANGLER_HIDE_BANNER: "true"
