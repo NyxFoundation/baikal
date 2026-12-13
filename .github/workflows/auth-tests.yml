@@ -1,0 +1,41 @@
+name: Auth tests (participation login)
+
+# Unprivileged triggers only; no secrets are used or exposed. The suite is
+# mock-provider based and runs offline; live OAuth verification is an operator
+# step documented in auth/README.md and is not part of CI.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auth:
+    name: mock-provider suite and worker bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Mock-provider auth suite (offline; never contacts github.com)
+        run: node --test auth/test/auth.test.mjs
+
+      - name: Existing landing contracts still pass
+        run: |
+          python3 -m unittest discover -s tests
+          node --test tests/landing-motion.test.mjs
+
+      - name: Worker bundles for deploy (dry run only; nothing is deployed)
+        run: npx --yes wrangler@4 deploy --dry-run
+        env:
+          WRANGLER_HIDE_BANNER: "true"

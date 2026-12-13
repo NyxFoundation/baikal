@@ -65,7 +65,7 @@ node --test tests/landing-motion.test.mjs
 - JavaScript 無効時や Canvas のコンテキスト取得不可時は、HTML 内の静止図を表示する。本文、8件すべてのプログラム情報、詳細リンク、ネイティブの `details` による目次は利用できる。
 - 目次は Escape で閉じ、フォーカスを開閉ボタンへ戻す。リンク選択時は対象章へフォーカスを移す。JavaScript 無効時は目次の開閉ボタンで閉じる。
 - 研究詳細から参照される `#programs`、`#loop`、`#roles`、`#frontier` を、それぞれ対応する内容の識別子として保持する。
-- データ取得、認証、提出フォームは設けていない。指標と Active / Audit は元のテンプレートの例示であり、稼働状態や実績として扱わない。各項目に Illustrative と明記し、架空の更新履歴や CLI のインストールコマンドは表示しない。
+- 閲覧・ローカル検証・GitHub での fork/PR 提出はアカウント不要のまま。追加した参加フロー用の GitHub OAuth ログイン（`/login` → `/auth/callback` → 署名付きセッション、`/logout`、`/api/whoami`）はアイデンティティ確認のみを担い、提出やデータ取得の入口にはしない。OAuth アプリ登録と secrets 設定はオペレーター作業（auth/README.md）。secrets 未設定のデプロイでも閲覧は壊れず、ログインだけ 503 を返す。指標と Active / Audit は元のテンプレートの例示であり、稼働状態や実績として扱わない。各項目に Illustrative と明記し、架空の更新履歴や CLI のインストールコマンドは表示しない。
 
 ## 内容の境界
 
@@ -87,4 +87,4 @@ node --test tests/landing-motion.test.mjs
 
 ## 公開
 
-Cloudflare Workers の公開先は **https://mashu.shoukitsuda.workers.dev**。ルートの `wrangler.jsonc` が `design/` を配信する。既存の CI が `master` への変更をデプロイする。ローカルの表示検証は公開環境を更新しない。
+Cloudflare Workers の公開先は **https://mashu.shoukitsuda.workers.dev**。ルートの `wrangler.jsonc` が `design/` 静的アセットと `auth/index.js` のワーカーを配信する。既存の CI が `master` への変更をデプロイする（ワーカーの secrets 設定は auth/README.md の手順）。ローカルの表示検証は公開環境を更新しない。
