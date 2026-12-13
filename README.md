@@ -82,6 +82,10 @@ Not an AI chat that returns plausible answers, not a model leaderboard, not a on
 
 Yukon proves the loop Mashu learns from: verified improvements promoted to a shared repository, everyone resuming from the new baseline. Mashu extends it beyond any single contest or reward scheme, into failure-bearing history, immutable verification contracts, and a portable protocol.
 
+## First published program
+
+[`quic-encode-rv64`](programs/quic-encode-rv64/README.md) is the first program run under the rules above, pinned to the public verified codec layer [NyxFoundation/codec-asm](https://github.com/NyxFoundation/codec-asm): shrink the dynamic RV64 instruction count of the QUIC varint encoder (RFC 9000 §16) while a fixed Lean contract — output bytes, length, buffer/ABI preconditions, frame and memory safety over all valid inputs — stays machine-checked on the exact scored stream. Baseline (Frontier = 446): dynamic counts 26/38/60/99 for the 1/2/4/8-byte cases, equal weight, reproduced with one command (`programs/quic-encode-rv64/verify.sh`, no credentials needed). Outside participants submit through a normal pull request after forking; sorry-based proofs, unsafe axioms and contract/grading-input changes are rejected mechanically. English docs: [README.en.md](programs/quic-encode-rv64/README.en.md).
+
 ## Roadmap: private proof verification on Ethereum
 
 As a future feature, run the verifier inside a zkVM and settle the proof's existence on-chain. Hidden: the submissions themselves. Revealed: that the fixed verifier ran, and its contract identifier. Main challenges: version consistency with contract immutability, zkVM cost and proof size, and scoping machine-decidable verification. The design work comes later.

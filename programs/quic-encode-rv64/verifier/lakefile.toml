@@ -1,0 +1,23 @@
+# Lean project of Mashu program `quic-encode-rv64`. Trusted grading inputs:
+# the deps pinned below and the files listed in manifest.sha256. The submitter
+# owns exactly one file: lean/Mashu/Quic/Submission.lean.
+name = "mashu-quic-verify"
+version = "0.1.0"
+defaultTargets = ["mashu-verify"]
+
+[[require]]
+# First public Mashu program pins the public verified codec layer and its frozen
+# proof base. Revisions are immutable inputs of the verification contract.
+name = "codec-asm"
+git = "https://github.com/NyxFoundation/codec-asm"
+rev = "9febc638a422db3fd3745a1824bc7df65858a56a"
+
+[[lean_lib]]
+name = "Mashu"
+srcDir = "lean"
+globs = ["Mashu.Quic.*"]
+
+[[lean_exe]]
+name = "mashu-verify"
+srcDir = "lean"
+root = "Mashu.Quic.Runner"

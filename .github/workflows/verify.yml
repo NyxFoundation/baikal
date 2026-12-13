@@ -1,0 +1,95 @@
+name: Program verify (quic-encode-rv64)
+
+# Unprivileged triggers only. This workflow never uses secrets, never uses
+# privileged pull_request_target, and never writes tokens: it checks out the
+# merge ref read-only, installs Lean's toolchain manager, and runs the same
+# verify command outside participants run.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: program-verify-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify the first program
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan (Lean toolchain manager)
+        run: |
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+        env:
+          # elan is a public static download; keep the environment credential-free anyway.
+          GIT_TERMINAL_PROMPT: "0"
+
+      - name: Verify the shipped champion (pinned baseline, score 446)
+        run: programs/quic-encode-rv64/verify.sh
+
+      - name: Good and bad submission self-tests
+        run: bash programs/quic-encode-rv64/tests/run.sh
+
+      - name: Clean-checkout end-to-end reproduction
+        run: bash programs/quic-encode-rv64/tests/e2e.sh "${GITHUB_WORKSPACE}"
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+
+  trusted-grading-inputs:
+    name: trusted grading inputs unchanged
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Flag any pull-request change to trusted grading inputs
+        run: |
+          base="origin/${{ github.base_ref }}"
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          protected=(
+            "programs/quic-encode-rv64/verifier/lakefile.toml"
+            "programs/quic-encode-rv64/verifier/lean-toolchain"
+            "programs/quic-encode-rv64/verifier/lake-manifest.json"
+            "programs/quic-encode-rv64/verifier/manifest.sha256"
+            "programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Contract.lean"
+            "programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Metric.lean"
+            "programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Runner.lean"
+            "programs/quic-encode-rv64/SUBMISSION_TEMPLATE.lean"
+            "programs/quic-encode-rv64/verify.sh"
+            "programs/quic-encode-rv64/tests"
+            ".github/workflows/verify.yml"
+          )
+          changed=0
+          for path in "${protected[@]}"; do
+            # Modifying or deleting an existing trusted input always requires
+            # maintainer review. Additions of new paths are surfaced as
+            # notices: they cannot alter grading of existing programs because
+            # the trusted runner imports only the pinned files, and the PR
+            # introducing them is itself the human-reviewed bootstrap.
+            if git cat-file -e "${base}:${path}" 2>/dev/null; then
+              if ! git diff --quiet "${base}" -- "$path"; then
+                echo "::error title=trusted grading inputs changed::A pull request must not change ${path}; maintainer review is required before grading."
+                git diff --stat "${base}" -- "$path"
+                changed=1
+              fi
+            elif ! git diff --quiet "${base}" -- "$path"; then
+              echo "::notice title=new trusted grading input::${path} is newly added by this pull request and is part of the reviewed bootstrap."
+            fi
+          done
+          if [ "${changed}" -ne 0 ]; then
+            echo "This pull request touches trusted grading inputs. Grading is allowed only after a maintainer reviews the contract diff."
+            exit 1
+          fi
+          echo "No trusted grading input changed."
