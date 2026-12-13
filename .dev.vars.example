@@ -1,0 +1,8 @@
+# GitHub OAuth app registration (operator checklist)
+#
+# Values below are placeholders. Never put real secrets in this repository:
+# deployment secrets live only in `wrangler secret put`, local ones in
+# .dev.vars (gitignored). See auth/README.md.
+GITHUB_CLIENT_ID=your-oauth-app-client-id
+GITHUB_CLIENT_SECRET=your-oauth-app-client-secret
+SESSION_SIGNING_KEY=generate-with-openssl-rand-base64-48

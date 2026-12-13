@@ -1,10 +1,14 @@
-// Mashu design template — static assets on Cloudflare Workers.
+// Mashu design template — static assets plus the participation login worker.
 // Deploy from repo root: npx wrangler deploy
+// Auth setup (OAuth app, runtime secrets): see auth/README.md. Without
+// secrets the auth endpoints answer 503 and the site keeps serving normally.
 {
   "name": "mashu",
+  "main": "auth/index.js",
   "compatibility_date": "2026-11-10",
   "assets": {
     "directory": "./design",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   }

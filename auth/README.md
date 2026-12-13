@@ -1,0 +1,78 @@
+# Mashu auth — GitHub OAuth web login for the participation flow
+
+The Mashu site stays public: browsing `design/`, reading the contracts and running
+`programs/quic-encode-rv64/verify.sh` locally need no account. The auth worker adds a
+*participation* login: participants prove their GitHub identity on the site. Submissions
+remain fork + pull request; the login never receives or gates a submission.
+
+Live endpoints (same worker that serves the static site):
+
+| Route | What it does |
+| --- | --- |
+| `GET /login` | Redirects to the GitHub authorize page with a fresh CSRF `state`; carries the post-login target only from a fixed allowlist (`/`, `/index.html`, `/program.html`), anything else falls back to `/`. |
+| `GET /auth/callback` | Checks the `state` cookie against the echoed value, exchanges the `code` server-side, reads the public profile, discards the token, and sets a signed, `HttpOnly`/`Secure`/`SameSite=Lax` session cookie. Errors are fixed JSON answers, no user-controlled text is echoed. |
+| `POST`-less `GET /logout` | Clears the session cookie and redirects to `/`. Logout is nuisance-only if forged (it re-establishes nothing), which is why it stays a GET; add a CSRF token before it ever becomes destructive. |
+| `GET /api/whoami` | Returns the session identity (`login`, `id`, `avatar_url`, `html_url`, `exp`) or `401` without a valid session. |
+
+Security properties: server-side code exchange (the client secret never leaves the
+worker), CSRF `state` in a separate 10-minute `HttpOnly` cookie checked at the callback,
+session cookie signed with HMAC-SHA256 (`SESSION_SIGNING_KEY`) and never containing the
+GitHub access token, fixed safe redirects, secrets only as runtime bindings.
+
+## What tests cover what
+
+`node --test auth/test` runs the **mock-provider** suite: a stub GitHub (in
+`test/mock-github.mjs`) stands in for the real endpoints inside the worker process, so
+the full success flow and every failure path (denied consent, state mismatch, missing
+code, token-exchange failure, profile failure, tampered or expired session, unconfigured
+secrets, unsafe `next`) run deterministically without network access. These tests never
+touch github.com.
+
+**Live OAuth verification is a separate, manual step** — it needs a registered OAuth
+app and is therefore an operator activity, not part of the automated suite:
+
+1. Register the app (below), then run `npx wrangler@4 dev` with `.dev.vars` in place.
+2. Open `http://localhost:8787/login` in a browser, approve the GitHub prompt, and land
+   on `/` signed in; check `/api/whoami`, then log out and confirm `/api/whoami` is 401.
+3. Repeat the denial case (choosing "Cancel") and confirm you land back on `/` with no
+   session cookie.
+
+No live app has been registered and nothing has been deployed for this change; the
+static site and all CI stay as they are.
+
+## Operator setup (requires approval before running)
+
+1. **Register a GitHub OAuth app** with callback URL `https://<your-site>/auth/callback`
+   (e.g. `https://mashu.shoukitsuda.workers.dev/auth/callback`) — approval and
+   registration happen outside this repository. Record the client ID and secret.
+2. **Create a session signing key**: `openssl rand -base64 48`.
+3. **Set runtime secrets on the deployed worker** (never in git):
+
+   ```sh
+   npx wrangler@4 secret put GITHUB_CLIENT_ID
+   npx wrangler@4 secret put GITHUB_CLIENT_SECRET
+   npx wrangler@4 secret put SESSION_SIGNING_KEY
+   ```
+
+4. **Local development secrets**: copy `.dev.vars.example` to `.dev.vars`, fill in the
+   three values, then run `npx wrangler@4 dev`. `.dev.vars*` is gitignored; never paste
+   real secrets into example files or the wiki.
+5. **Deploy** (after merge and only with the secrets present): the existing
+   `deploy.yml` workflow deploys the worker plus the static assets. If secrets are
+   missing, the auth endpoints answer `503 auth_not_configured` and the site keeps
+   serving normally — failure is loud for login, invisible for browsing.
+
+Notes: the worker serves static assets through the `ASSETS` binding; the session
+lifetime is 7 days; `COOKIE_INSECURE=1` exists only for plain-HTTP local testing and
+must never be set on a deployed worker.
+
+## Known limitations
+
+- No rate limiting or abuse protection on the auth endpoints yet (concept-stage
+  site; the Cloudflare edge can be configured later if the app becomes live).
+- `GET /logout` is nuisance-only if forged; before logout ever grows a lasting
+  effect, convert it to a POST with a CSRF token.
+- The worker trusts the configured GitHub token/user endpoints; there is no
+  provider allowlist beyond the constants in `auth/index.js`.
+- The session cookie is a signed identity snapshot: revoking the signing key
+  (set a new key via `wrangler secret put`) invalidates every live session.
