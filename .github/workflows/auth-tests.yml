@@ -1,8 +1,8 @@
 name: Auth tests (participation login)
 
 # Unprivileged triggers only; no secrets are used or exposed. The suite is
-# mock-provider based and runs offline; live OAuth verification is an operator
-# step documented in auth/README.md and is not part of CI.
+# mock-provider based; build and preview checks use only local assets/routes.
+# Live OAuth verification is an operator step documented in auth/README.md.
 on:
   pull_request:
   push:
@@ -17,25 +17,38 @@ concurrency:
 
 jobs:
   auth:
-    name: mock-provider suite and worker bundle
+    name: auth, assets and cf build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      CF_SEND_TELEMETRY: "false"
+      DO_NOT_TRACK: "1"
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: 22
+          persist-credentials: false
 
-      - name: Mock-provider auth suite (offline; never contacts github.com)
-        run: node --test auth/test/auth.test.mjs
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
 
-      - name: Existing landing contracts still pass
+      - name: Install pinned npm and locked dependencies
         run: |
-          python3 -m unittest discover -s tests
-          node --test tests/landing-motion.test.mjs
+          npm install --global npm@12.2.2
+          npm ci
 
-      - name: Worker bundles for deploy (dry run only; nothing is deployed)
-        run: npx --yes wrangler@4 deploy --dry-run
-        env:
-          WRANGLER_HIDE_BANNER: "true"
+      - name: Existing auth and landing contracts
+        run: npm test
+
+      - name: Validate config and build the Worker with its assets
+        run: |
+          npm run typecheck
+          npm run build
+          npm run test:build
+
+      - name: Validate the same output without uploading or provisioning
+        run: npm run deploy:dry-run
+
+      - name: Serve real assets and auth routes in local workerd
+        run: npm run test:preview

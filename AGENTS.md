@@ -3,7 +3,8 @@
 ## What this repo is
 
 - Concept-stage design doc for **Mashu**: a research platform whose verification is restricted to machine-decidable procedures (proofs, certificates, model checking, executable checkers). Empirical validation is explicitly out of scope ("管轄外").
-- Tracked content: `README.md` (Japanese design doc) plus a static website design template under `design/` (plain HTML/CSS tokens + one image asset; no build, no dependencies, no CI). **Nothing here can be executed as a test** — validation is reading, `git diff`, and opening `design/*.html` in a browser (headless Chromium screenshots work).
+- Tracked content includes the Japanese design doc, static website under `design/`, participation OAuth Worker under `auth/`, and the Lean verifier under `programs/`.
+- The website uses pinned `cf` + Cloudflare Vite plugin tooling. Follow `docs/deployment.md` for `npm ci`, existing tests, config checks, build-output checks and local preview tests. Keep deployment on `master`; never run a live deploy as a local check. Program verification has its own unchanged CI workflow.
 
 ## Git and delivery conventions
 

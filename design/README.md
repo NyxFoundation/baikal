@@ -87,4 +87,4 @@ node --test tests/landing-motion.test.mjs
 
 ## 公開
 
-Cloudflare Workers の公開先は **https://mashu.shoukitsuda.workers.dev**。ルートの `wrangler.jsonc` が `design/` 静的アセットと `auth/index.js` のワーカーを配信する。既存の CI が `master` への変更をデプロイする（ワーカーの secrets 設定は auth/README.md の手順）。ローカルの表示検証は公開環境を更新しない。
+Cloudflare Workers の公開先は **https://mashu.shoukitsuda.workers.dev**。ルートの `cloudflare.config.ts` と `vite.config.ts` が `design/` 静的アセットと `auth/index.js` のワーカーを設定する。公式 `cf` CLI を使う CI が `master` への変更をデプロイする。[ビルド・ローカル確認・CI 認証](../docs/deployment.md) と [OAuth secrets の設定](../auth/README.md) を参照。ローカルの表示検証は公開環境を更新しない。
