@@ -14,14 +14,25 @@
     "preview": "vite preview --host 127.0.0.1 --port 8787",
     "deploy:dry-run": "cf deploy --prebuilt --dry-run --no-provision",
     "deploy": "cf deploy --prebuilt --no-provision",
-    "test": "node --test auth/test/auth.test.mjs tests/landing-motion.test.mjs && python3 -m unittest discover -s tests",
-    "test:build": "node --test tests/build-output.test.mjs",
-    "test:preview": "node --test tests/worker-preview.test.mjs"
+    "test": "node --test auth/test/auth.test.mjs tests/unit.test.mjs tests/cli-auth.test.mjs tests/api.test.mjs tests/site.test.mjs",
+    "test:build": "node --test tests/build-output.test.mjs tests/build-api.test.mjs",
+    "test:preview": "node --test tests/worker-preview.test.mjs",
+    "test:e2e": "node --test tests/e2e.test.mjs",
+    "dev:mock": "node tests/local-server.mjs"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.3",
     "cf": "1.1.0",
+    "miniflare": "5.20261208.1",
     "typescript": "7.0.2",
     "vite": "8.4.3"
+  },
+  "dependencies": {
+    "commander": "15.1.0",
+    "tar-stream": "3.3.0"
+  },
+  "version": "0.1.0",
+  "bin": {
+    "mashu": "cli/mashu.js"
   }
 }

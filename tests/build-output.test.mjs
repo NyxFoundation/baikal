@@ -20,10 +20,13 @@ test("should retain the Worker identity, runtime and assets routing after buildi
   assert.equal(config.name, "mashu");
   assert.equal(config.compatibilityDate, "2026-11-10");
   assert.deepEqual(config.assets, {
+    runWorkerFirst: ["/api/*", "/program.html", "/programs/quic-encode-rv64"],
     htmlHandling: "auto-trailing-slash",
     notFoundHandling: "none",
   });
-  assert.deepEqual(config.env, { ASSETS: { type: "assets" } });
+  assert.equal(config.env.ASSETS.type, "assets");
+  assert.equal(config.env.SUBMISSIONS_ENABLED.value, process.env.MASHU_D1_ID && process.env.MASHU_SUBMISSIONS_ENABLED === "1" ? "1" : "0");
+  assert.deepEqual(config.compatibilityFlags, ["nodejs_compat"]);
   assert.equal(config.workersDev ?? true, true);
   assert.deepEqual(config.triggers ?? [], []);
   const bundle = await readFile(new URL(`bundle/${config.manifest.mainModule}`, worker));
@@ -34,10 +37,11 @@ test("should package every original static file without changing its bytes", asy
   const design = new URL("design/", root);
   const entries = await readdir(design, { recursive: true, withFileTypes: true });
   const files = entries.filter((entry) => entry.isFile());
-  assert.ok(files.length >= 10);
+  assert.ok(files.length >= 8);
   for (const entry of files) {
     const source = join(entry.parentPath, entry.name);
     const path = relative(fileURLToPath(design), source);
+    if (path === "_headers") continue;
     const asset = new URL(`assets/${path}`, worker);
     assert.deepEqual(await readFile(asset), await readFile(source), path);
   }

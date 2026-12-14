@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import { localServer } from "./local-server.mjs";
+import { PROGRAM } from "../shared/contract.js";
+import { validateArchive } from "../shared/archive.js";
+import { verifyCandidate } from "../verifier/local.js";
+
+const exec = promisify(execFile);
+const root = fileURLToPath(new URL("../", import.meta.url));
+test("should complete clean CLI participation, persistence, isolated proof, status and retry paths", { timeout: 3600000 }, async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), "mashu-e2e-"));
+  let server = await localServer({ persist: join(temp, "state") });
+  t.after(async () => { await server.close(); await rm(temp, { recursive: true, force: true }); });
+  const env = { PATH: process.env.PATH, HOME: temp, MASHU_CONFIG_HOME: join(temp, "credentials"), MASHU_TEST_GITHUB_ORIGIN: server.base };
+  const cli = async (args, cwd = temp) => {
+    const { stdout } = await exec(process.execPath, [join(root, "cli/mashu.js"), "--json", "--api", server.base, ...args],
+      { cwd, env, timeout: 2400000, maxBuffer: 1024 * 1024 });
+    return JSON.parse(stdout);
+  };
+  const login = await cli(["login"]);
+  assert.equal(login.login, "mashu-participant");
+  assert.equal((await stat(join(temp, "credentials/credential.json"))).mode & 0o777, 0o600);
+  const clone = await cli(["clone", PROGRAM.id, "work", "--source", root]);
+  assert.equal(clone.directory, join(temp, "work"));
+  assert.equal((await cli(["setup"], clone.directory)).ready, true);
+  const local = await cli(["run"], clone.directory);
+  assert.equal(local.score, 446);
+  assert.equal(local.acceptance, "local-only");
+  await writeFile(join(clone.directory, "note.md"), "固定された基準を再現しました。実時間は評価していません。\n");
+  await writeFile(join(clone.directory, "credential-never-upload.txt"), "must-not-be-uploaded");
+  const submitArgs = ["submit", "--note-file", "note.md", "--model", "human", "--harness", "manual"];
+  const submission = await cli(submitArgs, clone.directory);
+  assert.equal(submission.status, "queued");
+  assert.equal((await cli(submitArgs, clone.directory)).id, submission.id);
+  const stored = await server.DB.prepare("SELECT artifact FROM submissions WHERE id = ?").bind(submission.id).first();
+  assert.ok(!(await validateArchive(Buffer.from(stored.artifact, "base64"))).content.includes("must-not-be-uploaded"));
+  const verifierKey = server.env.VERIFIER_KEY;
+  const post = async (path, body) => fetch(`${server.base}${path}`, { method: "POST",
+    headers: { authorization: `Bearer ${verifierKey}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const job = await (await post("/api/verifier/claim", {})).json();
+  assert.equal((await cli(["status", job.id])).status, "running");
+  const artifact = await validateArchive(Buffer.from(job.artifact, "base64"));
+  const verdict = await verifyCandidate(artifact.content);
+  assert.equal(verdict.status, "accepted");
+  const body = { ...verdict, lease: job.lease, base: PROGRAM.base, version: PROGRAM.version };
+  assert.equal((await post(`/api/verifier/${job.id}/result`, body)).status, 200);
+  assert.equal((await post(`/api/verifier/${job.id}/result`, body)).status, 200);
+  assert.equal((await cli(["status", job.id])).score, 446);
+  await server.close();
+  server = await localServer({ persist: join(temp, "state") });
+  env.MASHU_TEST_GITHUB_ORIGIN = server.base;
+  assert.equal((await cli(["status", job.id])).status, "accepted", "D1 survives restart");
+  assert.equal((await cli(["program"])).frontier.score, 446);
+  await cli(["login"]);
+  const bad = await readFile(join(root, "programs/quic-encode-rv64/tests/fixtures/bad/sorry-proof.lean"));
+  await writeFile(join(clone.directory, PROGRAM.editable), bad);
+  const rejected = await cli(submitArgs, clone.directory);
+  const next = await fetch(`${server.base}/api/verifier/claim`, { method: "POST", headers: { authorization: `Bearer ${server.env.VERIFIER_KEY}` } });
+  const badJob = await next.json();
+  assert.equal(badJob.id, rejected.id);
+  const badVerdict = await verifyCandidate(bad);
+  assert.equal(badVerdict.status, "rejected");
+  await fetch(`${server.base}/api/verifier/${badJob.id}/result`, { method: "POST", headers: { authorization: `Bearer ${server.env.VERIFIER_KEY}` },
+    body: JSON.stringify({ ...badVerdict, lease: badJob.lease, version: PROGRAM.version, base: PROGRAM.base }) });
+  assert.equal((await cli(["status", rejected.id])).status, "rejected");
+  await writeFile(join(clone.directory, "programs/quic-encode-rv64/verifier/manifest.sha256"), "tampered");
+  await assert.rejects(cli(["run"], clone.directory), /immutable_files_modified/);
+  await assert.rejects(cli(["run"]), /linked_checkout_required/);
+  await cli(["logout"]);
+  process.stdout.write(`E2E evidence: accepted=${job.id} score=446 rejected=${rejected.id}; persisted across restart\n`);
+});

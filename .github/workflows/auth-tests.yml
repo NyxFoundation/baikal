@@ -38,7 +38,7 @@ jobs:
           npm install --global npm@12.2.2
           npm ci
 
-      - name: Existing auth and landing contracts
+      - name: Auth, direct submission and site contracts
         run: npm test
 
       - name: Validate config and build the Worker with its assets
@@ -52,3 +52,19 @@ jobs:
 
       - name: Serve real assets and auth routes in local workerd
         run: npm run test:preview
+
+  direct-e2e:
+    name: direct CLI and isolated verifier
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global npm@12.2.2
+      - run: npm ci --ignore-scripts
+      - run: npm run test:e2e

@@ -84,7 +84,12 @@ Yukon proves the loop Mashu learns from: verified improvements promoted to a sha
 
 ## First published program
 
-[`quic-encode-rv64`](programs/quic-encode-rv64/README.md) is the first program run under the rules above, pinned to the public verified codec layer [NyxFoundation/codec-asm](https://github.com/NyxFoundation/codec-asm): shrink the dynamic RV64 instruction count of the QUIC varint encoder (RFC 9000 §16) while a fixed Lean contract — output bytes, length, buffer/ABI preconditions, frame and memory safety over all valid inputs — stays machine-checked on the exact scored stream. Baseline (Frontier = 446): dynamic counts 26/38/60/99 for the 1/2/4/8-byte cases, equal weight, reproduced with one command (`programs/quic-encode-rv64/verify.sh`, no credentials needed). Outside participants submit through a normal pull request after forking; sorry-based proofs, unsafe axioms and contract/grading-input changes are rejected mechanically. English docs: [README.en.md](programs/quic-encode-rv64/README.en.md).
+[`quic-encode-rv64`](programs/quic-encode-rv64/README.md) は、公開された検証済みcodec層 [NyxFoundation/codec-asm](https://github.com/NyxFoundation/codec-asm) を基にした最初のプログラム。QUIC varint encoderのRV64動的命令数を、全有効入力に対する固定Lean契約を保って削減する。基準は1/2/4/8 byteで26/38/60/99、各幅2ケースを同じ重みで集計した446。実機の実行時間は評価しない。
+
+参加は [直接CLI](docs/participation.md) の `mashu clone → setup → run → login → submit → status`。
+fork/PRを提出経路に使わず、唯一の編集可能ファイルと公開note・正確なmodel・harnessを送る。
+ローカル成功は採択ではない。隔離検証と独立した証明再検査後、サーバーがFrontierを更新する。
+[English contract](programs/quic-encode-rv64/README.en.md) / [構成と不変条件](docs/direct-submission.md)。
 
 ## Roadmap: private proof verification on Ethereum
 
@@ -92,4 +97,6 @@ As a future feature, run the verifier inside a zkVM and settle the proof's exist
 
 ## Current Status
 
-Concept stage — this document is the output. Tech stack, runtime, data model, API, security, rewards, and governance are designed later, as means to satisfy these principles.
+設計文書に加え、単一の実プログラム、共通Web UI、直接提出CLI、Worker + D1 API、隔離検証workflowを実装する段階。
+本番資源・OAuth Device Flow・Secret・公開は [運用手順](docs/submission-operations.md) に従う別作業。
+報酬・governance・他プログラムの設計は未決定。
