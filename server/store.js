@@ -1,8 +1,12 @@
 import { fail, PROGRAM, sha256 } from "../shared/contract.js";
 
-const PUBLIC = "id, program, version, base, login, user_id, note, model, harness, artifact_hash, file_hash, status, created, finished, attempt, score, counts, reason";
+const PUBLIC = "id, program, version, base, verifier_digest, login, user_id, note, model, harness, artifact_hash, file_hash, status, created, finished, attempt, score, counts, reason";
 export const statement = (db, sql, ...args) => db.prepare(sql).bind(...args);
 export const now = () => Math.floor(Date.now() / 1000);
+export async function requireProgramContract(db) {
+  const program = await statement(db, "SELECT verifier_digest FROM programs WHERE id = ? AND version = ?", PROGRAM.id, PROGRAM.version).first();
+  if (program?.verifier_digest !== PROGRAM.verifierDigest) fail("verifier_contract_mismatch", 409);
+}
 
 export async function rateLimit(db, key, max, window = 3600) {
   const at = now();
@@ -22,19 +26,20 @@ export async function listSubmissions(db) {
   return results.map((row) => ({ ...row, counts: row.counts ? JSON.parse(row.counts) : null }));
 }
 export async function createSubmission(db, owner, key, meta, artifact, hashes) {
-  const fingerprint = await sha256(JSON.stringify({ ...meta, ...hashes, version: PROGRAM.version }));
-  const existing = await statement(db, "SELECT id, fingerprint FROM submissions WHERE user_id = ? AND idempotency_key = ?", owner.user_id, key).first();
-  if (existing) return sameSubmission(db, existing, fingerprint);
-  await rateLimit(db, `submit:${owner.user_id}`, 10, 86400);
-  await rateLimit(db, "submit:global", 100, 86400);
+  await requireProgramContract(db);
+  const fingerprint = await sha256(JSON.stringify({ ...meta, ...hashes, version: PROGRAM.version, verifierDigest: PROGRAM.verifierDigest }));
   const id = crypto.randomUUID();
-  await statement(db, `INSERT INTO submissions
-    (id, program, version, base, user_id, login, note, model, harness, idempotency_key,
+  try { await statement(db, `INSERT INTO submissions
+    (id, program, version, base, verifier_digest, user_id, login, note, model, harness, idempotency_key,
     fingerprint, artifact, artifact_hash, file_hash, status, created)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?)
     ON CONFLICT(user_id, idempotency_key) DO NOTHING`, id, PROGRAM.id, PROGRAM.version,
-  PROGRAM.base, owner.user_id, owner.login, meta.note, meta.model, meta.harness, key,
-  fingerprint, artifact, hashes.artifactHash, hashes.fileHash, now()).run();
+  PROGRAM.base, PROGRAM.verifierDigest, owner.user_id, owner.login, meta.note, meta.model, meta.harness, key,
+  fingerprint, artifact, hashes.artifactHash, hashes.fileHash, now()).run(); }
+  catch (error) {
+    if (String(error.message).includes("submission_rate_limited")) fail("rate_limited", 429);
+    throw error;
+  }
   const row = await statement(db, "SELECT id, fingerprint FROM submissions WHERE user_id = ? AND idempotency_key = ?", owner.user_id, key).first();
   return sameSubmission(db, row, fingerprint);
 }
@@ -43,6 +48,7 @@ function sameSubmission(db, row, fingerprint) {
   return getSubmission(db, row.id);
 }
 export async function claim(db) {
+  await requireProgramContract(db);
   const lease = crypto.randomUUID();
   const at = now();
   const results = await db.batch([
@@ -61,12 +67,15 @@ export async function claim(db) {
   const row = results[2].results[0];
   if (!row) return null;
   return { id: row.id, attempt: row.attempt, lease, artifact: row.artifact,
-    artifactHash: row.artifact_hash, fileHash: row.file_hash, version: row.version, base: row.base };
+    artifactHash: row.artifact_hash, fileHash: row.file_hash, version: row.version, base: row.base,
+    verifierDigest: row.verifier_digest };
 }
 export async function complete(db, id, input, verdict) {
-  const hash = await sha256(JSON.stringify({ lease: input.lease, ...verdict }));
-  const row = await statement(db, "SELECT status, lease, result_hash FROM submissions WHERE id = ?", id).first();
+  await requireProgramContract(db);
+  const hash = await sha256(JSON.stringify({ lease: input.lease, verifierDigest: input.verifierDigest, ...verdict }));
+  const row = await statement(db, "SELECT status, lease, result_hash, verifier_digest FROM submissions WHERE id = ?", id).first();
   if (!row) fail("submission_not_found", 404);
+  if (input.verifierDigest !== row.verifier_digest) fail("verifier_contract_mismatch", 409);
   if (row.result_hash === hash) return getSubmission(db, id);
   if (row.status !== "running" || row.lease !== input.lease) fail("invalid_transition", 409);
   const at = now();

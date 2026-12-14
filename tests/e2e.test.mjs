@@ -10,6 +10,7 @@ import { localServer } from "./local-server.mjs";
 import { PROGRAM } from "../shared/contract.js";
 import { validateArchive } from "../shared/archive.js";
 import { verifyCandidate } from "../verifier/local.js";
+import { validateJob } from "../verifier/job.js";
 
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -43,12 +44,12 @@ test("should complete clean CLI participation, persistence, isolated proof, stat
   const verifierKey = server.env.VERIFIER_KEY;
   const post = async (path, body) => fetch(`${server.base}${path}`, { method: "POST",
     headers: { authorization: `Bearer ${verifierKey}`, "content-type": "application/json" }, body: JSON.stringify(body) });
-  const job = await (await post("/api/verifier/claim", {})).json();
+  const job = await (await post("/api/verifier/claim", { verifierDigest: PROGRAM.verifierDigest })).json();
   assert.equal((await cli(["status", job.id])).status, "running");
-  const artifact = await validateArchive(Buffer.from(job.artifact, "base64"));
-  const verdict = await verifyCandidate(artifact.content);
+  const { artifact } = await validateJob(job);
+  const verdict = await verifyCandidate(artifact.content, job.verifierDigest);
   assert.equal(verdict.status, "accepted");
-  const body = { ...verdict, lease: job.lease, base: PROGRAM.base, version: PROGRAM.version };
+  const body = { ...verdict, lease: job.lease, base: PROGRAM.base, version: PROGRAM.version, verifierDigest: PROGRAM.verifierDigest };
   assert.equal((await post(`/api/verifier/${job.id}/result`, body)).status, 200);
   assert.equal((await post(`/api/verifier/${job.id}/result`, body)).status, 200);
   assert.equal((await cli(["status", job.id])).score, 446);
@@ -61,13 +62,14 @@ test("should complete clean CLI participation, persistence, isolated proof, stat
   const bad = await readFile(join(root, "programs/quic-encode-rv64/tests/fixtures/bad/sorry-proof.lean"));
   await writeFile(join(clone.directory, PROGRAM.editable), bad);
   const rejected = await cli(submitArgs, clone.directory);
-  const next = await fetch(`${server.base}/api/verifier/claim`, { method: "POST", headers: { authorization: `Bearer ${server.env.VERIFIER_KEY}` } });
+  const next = await fetch(`${server.base}/api/verifier/claim`, { method: "POST", headers: { authorization: `Bearer ${server.env.VERIFIER_KEY}` }, body: JSON.stringify({ verifierDigest: PROGRAM.verifierDigest }) });
   const badJob = await next.json();
   assert.equal(badJob.id, rejected.id);
-  const badVerdict = await verifyCandidate(bad);
+  const { artifact: badArtifact } = await validateJob(badJob);
+  const badVerdict = await verifyCandidate(badArtifact.content, badJob.verifierDigest);
   assert.equal(badVerdict.status, "rejected");
   await fetch(`${server.base}/api/verifier/${badJob.id}/result`, { method: "POST", headers: { authorization: `Bearer ${server.env.VERIFIER_KEY}` },
-    body: JSON.stringify({ ...badVerdict, lease: badJob.lease, version: PROGRAM.version, base: PROGRAM.base }) });
+    body: JSON.stringify({ ...badVerdict, lease: badJob.lease, version: PROGRAM.version, base: PROGRAM.base, verifierDigest: PROGRAM.verifierDigest }) });
   assert.equal((await cli(["status", rejected.id])).status, "rejected");
   await writeFile(join(clone.directory, "programs/quic-encode-rv64/verifier/manifest.sha256"), "tampered");
   await assert.rejects(cli(["run"], clone.directory), /immutable_files_modified/);

@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { fail, MAX_FILE, sha256 } from "../shared/contract.js";
+import { fail, MAX_FILE, PROGRAM, sha256 } from "../shared/contract.js";
 import { comparisonModules, exportRoots, parseScore } from "./modules.js";
+import { requireContract, verifyContract } from "./identity.js";
 
 const exec = promisify(execFile);
 const source = fileURLToPath(new URL("./", import.meta.url));
@@ -18,6 +19,7 @@ async function imageName() {
   return `mashu-verifier:${(await sha256(bytes.join("\n"))).slice(0, 20)}`;
 }
 export async function setupVerifier() {
+  await verifyContract();
   const image = await imageName();
   await exec("docker", ["build", "--tag", image, source], { env: dockerEnv(), timeout: 3600000, maxBuffer: 1024 * 1024 });
   return { image, ready: true };
@@ -43,7 +45,9 @@ async function exportModule(image, directory, module, isCandidate) {
   const { stdout } = await sandbox(image, directory, script, 256 * 1024 * 1024);
   await writeFile(join(directory, `${module}.ndjson`), stdout);
 }
-export async function verifyCandidate(content) {
+export async function verifyCandidate(content, verifierDigest = PROGRAM.verifierDigest) {
+  requireContract(verifierDigest);
+  await verifyContract();
   if (!content.length || content.length > MAX_FILE) fail("invalid_file_size");
   const image = await imageName();
   try { await exec("docker", ["image", "inspect", image], { env: dockerEnv(), maxBuffer: 65536 }); }

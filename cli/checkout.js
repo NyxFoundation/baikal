@@ -16,7 +16,8 @@ export async function cloneProgram(program, target, source = PROGRAM.repository)
   await git(["remote", "add", "origin", source]);
   await git(["fetch", "--quiet", "--depth=1", "origin", PROGRAM.base]);
   await git(["checkout", "--quiet", "--detach", "FETCH_HEAD"]);
-  await writeFile(join(directory, ".mashu.json"), JSON.stringify({ program, base: PROGRAM.base, version: PROGRAM.version }) + "\n", { flag: "wx" });
+  await writeFile(join(directory, ".mashu.json"), JSON.stringify({ program, base: PROGRAM.base, version: PROGRAM.version,
+    verifierDigest: PROGRAM.verifierDigest }) + "\n", { flag: "wx" });
   await verifyCheckout(directory);
   return { directory, program, base: PROGRAM.base };
 }
@@ -27,7 +28,8 @@ export async function linkedCheckout(start = process.cwd()) {
     if (link !== null) {
       let data;
       try { data = JSON.parse(link); } catch { fail("invalid_checkout_link"); }
-      if (data.program !== PROGRAM.id || data.base !== PROGRAM.base || data.version !== PROGRAM.version) fail("invalid_checkout_link");
+      if (data.program !== PROGRAM.id || data.base !== PROGRAM.base || data.version !== PROGRAM.version ||
+        data.verifierDigest !== PROGRAM.verifierDigest) fail("invalid_checkout_link");
       await verifyCheckout(directory);
       return directory;
     }

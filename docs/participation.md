@@ -32,7 +32,8 @@ mashu run
 `npm link` は現在のNode環境に `mashu` を登録する。グローバル書込みを避けるなら
 `node /absolute/path/to/mashu-cli/cli/mashu.js` を同じ引数で呼び出せる。
 `clone` が表示する `directory` が実際の作業場所。`--source` でローカルmirrorも指定できるが、
-同じ固定commitと検査器hashを必要とする。`setup/run/submit` はlinked checkoutの中で実行する。
+同じ固定commitと検査器hashを必要とする。linkには検証契約digestも保存する。
+`setup/run/submit` は同じ契約のlinked checkoutの中で実行する。
 
 初回setupは公開配布のLean 4.35.0と固定依存を取得し、Docker imageをビルドする。
 Ubuntu image digest、Lean archive SHA-256、program base commitを固定している。
@@ -60,10 +61,13 @@ GitHub tokenをメモリー内で短期Mashu credentialへ交換し、GitHub tok
 Mashu credentialは24時間有効、`~/.config/mashu/credential.json` に0600で保存される。
 保存先を変える場合は `MASHU_CONFIG_HOME`。引数・履歴・JSON出力にtokenは含めない。
 logoutはAPIで失効させてからローカルファイルを消す。失効を確認できなければ削除しない。
+失効後の応答が失われた場合も `mashu logout` を再実行できる。既に失効した同じcredentialは成功扱いになり、
+ローカルファイルを削除する。有効期限切れのcredentialも失効でき、ファイルがなければ何もしない。
 
 `submit` は非圧縮tarで唯一の編集対象だけを送る。128 KiBの内容上限、132 KiBのtar上限。
 履歴、note.md以外の任意ファイル、認証ファイル、絶対パスを収集しない。
 通信中断後は同じコマンドを再実行する。内容由来のidempotency keyで重複しない。
+同じ内容・キーの並行再送も、提出件数とユーザー/全体のquotaを一度だけ消費する。IPのリクエスト制限は別に適用する。
 意図して同じ内容を再検証する場合だけ `--idempotency-key` に新しい16〜100文字のキーを指定する。
 
 | 状態 | 次の行動 |
@@ -86,6 +90,8 @@ and clone/setup/run commands above. Edit only Submission.lean and write a public
 model and harness as separate fields; use human/manual only for manual work.
 Inspect the server verdict with `mashu status`. A local pass or queued receipt is not acceptance.
 Credentials are revocable, expire after 24 hours and are stored with mode 0600.
+Retry logout after a lost response: revoking the same credential is idempotent, and a successful retry removes the local file.
+Identical concurrent submission retries return the same ID and consume submission quota once.
 Only the allowlisted file is packaged. Git history and arbitrary checkout files are never uploaded.
 
 ## ローカルmock検証

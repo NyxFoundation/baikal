@@ -28,12 +28,20 @@ export async function exchange(env, token, fetchImpl) {
   return { credential, expires, login: body.user.login };
 }
 export async function authenticate(request, db) {
-  const auth = request.headers.get("authorization") ?? "";
-  if (!/^Bearer msh_[a-f0-9-]{72}$/.test(auth)) fail("unauthenticated", 401);
-  const hash = await sha256(auth.slice(7));
+  const hash = await credentialHash(request);
   const user = await statement(db, "SELECT * FROM credentials WHERE hash = ? AND expires > ? AND revoked = 0", hash, now()).first();
   if (!user) fail("credential_expired_or_revoked", 401);
   return user;
+}
+async function credentialHash(request) {
+  const auth = request.headers.get("authorization") ?? "";
+  if (!/^Bearer msh_[a-f0-9-]{72}$/.test(auth)) fail("unauthenticated", 401);
+  return sha256(auth.slice(7));
+}
+export async function revoke(request, db) {
+  const hash = await credentialHash(request);
+  const user = await statement(db, "UPDATE credentials SET revoked = 1 WHERE hash = ? RETURNING hash", hash).first();
+  if (!user) fail("unauthenticated", 401);
 }
 export async function authenticateVerifier(request, env) {
   if (!env.VERIFIER_KEY || env.VERIFIER_KEY.length < 32) fail("verifier_not_configured", 503);

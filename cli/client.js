@@ -22,15 +22,18 @@ export async function saveCredential(value) {
   try { await file.writeFile(JSON.stringify(value)); } finally { await file.close(); }
   await rename(temp, path);
 }
-export async function credential(api) {
+export async function credential(api, { forLogout = false } = {}) {
   let file;
   try { file = await open(credentialPath(), constants.O_RDONLY | constants.O_NOFOLLOW); }
-  catch { fail("login_required_run_mashu_login", 401); }
+  catch (error) {
+    if (forLogout && error.code === "ENOENT") return null;
+    fail("login_required_run_mashu_login", 401);
+  }
   try {
     const stat = await file.stat();
     if (!stat.isFile() || (stat.mode & 0o077) || stat.size > 4096) fail("unsafe_credential_permissions");
     const value = JSON.parse(await file.readFile("utf8"));
-    if (value.api !== api || value.expires <= Date.now() / 1000 || !/^msh_[a-f0-9-]{72}$/.test(value.credential)) fail("login_required_run_mashu_login", 401);
+    if (value.api !== api || (!forLogout && value.expires <= Date.now() / 1000) || !/^msh_[a-f0-9-]{72}$/.test(value.credential)) fail("login_required_run_mashu_login", 401);
     return value;
   } finally { await file.close(); }
 }
@@ -44,7 +47,11 @@ export async function apiRequest(api, path, options = {}, authenticated = false)
   return body;
 }
 export async function logout(api) {
-  await apiRequest(api, "/api/auth/revoke", { method: "POST", body: "{}" }, true);
+  const user = await credential(api, { forLogout: true });
+  if (!user) return { revoked: true };
+  const response = await apiRequest(api, "/api/auth/revoke", { method: "POST", body: "{}",
+    headers: { authorization: `Bearer ${user.credential}` } });
+  if (response.revoked !== true) fail("invalid_auth_response");
   await unlink(credentialPath());
   return { revoked: true };
 }

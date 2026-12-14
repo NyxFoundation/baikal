@@ -1,14 +1,7 @@
-export const PROGRAM = Object.freeze({
-  id: "quic-encode-rv64",
-  version: "quic-encode-rv64/v1",
-  base: "00c87ca7b20c3a8e019c56171794669c3b223bd9",
-  repository: "https://github.com/NyxFoundation/mashu.git",
-  editable: "programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Submission.lean",
-  metric: "rv64-dynamic-instructions-equal-width",
-  baseline: 446,
-  perVector: [26, 26, 38, 38, 60, 60, 99, 99],
-  claimedScoreRequired: false,
-});
+import program from "./program.json" with { type: "json" };
+import verifier from "./verifier-contract.json" with { type: "json" };
+
+export const PROGRAM = Object.freeze({ ...program, verifierDigest: verifier.digest, verifierVersion: verifier.version });
 export const MAX_FILE = 128 * 1024;
 export const MAX_ARCHIVE = MAX_FILE + 4096;
 export const MAX_BODY = 192 * 1024;

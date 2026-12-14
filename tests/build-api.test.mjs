@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { Miniflare } from "miniflare";
 import { packCandidate } from "../shared/archive.js";
 import { sha256 } from "../shared/contract.js";
+import { migrate } from "./helpers.mjs";
 
 test("should accept a bounded tar through the production Worker bundle and local D1", async (t) => {
   const source = await readFile(".cloudflare/output/v1/workers/default/bundle/index.js", "utf8");
@@ -13,7 +14,7 @@ test("should accept a bounded tar through the production Worker bundle and local
     env: { DB: { type: "d1", id: "bundle-test" }, SUBMISSIONS_ENABLED: { type: "text", value: "1" } } } }] });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database("DB");
-  await db.exec((await readFile("migrations/0001_submissions.sql", "utf8")).replaceAll("\n", " "));
+  await migrate(db);
   const token = `msh_${crypto.randomUUID()}${crypto.randomUUID()}`;
   await db.prepare("INSERT INTO credentials(hash,user_id,login,expires) VALUES (?,1,'bundle-test',?)")
     .bind(await sha256(token), Math.floor(Date.now() / 1000) + 1000).run();

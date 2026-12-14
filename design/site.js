@@ -8,6 +8,12 @@ const node = (tag, text, className = "") => {
 };
 const link = (text, href, className = "") => Object.assign(node("a", text, className), { href });
 const signInURL = () => `/login?next=${encodeURIComponent(location.pathname === programPath ? `${programPath}#submit` : "/")}`;
+const authErrorURL = new URL(location.href);
+const authError = authErrorURL.searchParams.has("auth_error");
+if (authError) {
+  authErrorURL.searchParams.delete("auth_error");
+  history.replaceState(history.state, "", authErrorURL.pathname + authErrorURL.search + authErrorURL.hash);
+}
 let identity = { state: "loading" };
 let program = null;
 
@@ -26,8 +32,12 @@ class MashuHeader extends HTMLElement {
     auth.setAttribute("aria-live", "polite");
     actions.append(language, auth);
     header.append(brand, node("p", "An open frontier for human knowledge", "header-note"), actions);
-    this.replaceChildren(header);
+    const alert = node("div", "", "auth-alert container");
+    alert.id = "auth-alert";
+    alert.setAttribute("role", "alert");
+    this.replaceChildren(header, alert);
     renderIdentity();
+    renderAuthError();
   }
 }
 class MashuFooter extends HTMLElement {
@@ -48,7 +58,14 @@ function setLanguage(language) {
   }
   document.querySelector(".language").textContent = language === "en" ? "日本語" : "English";
   renderIdentity();
+  renderAuthError();
   if (document.querySelector("#submissions")) refresh();
+}
+function renderAuthError() {
+  if (!authError) return;
+  const alert = document.querySelector("#auth-alert");
+  alert.replaceChildren(node("p", tr("ログインに失敗しました。再度 Sign in から認証を開始してください。", "Sign-in failed. Start again using Sign in.")),
+    link("Sign in", signInURL(), "auth-link"));
 }
 function renderIdentity() {
   const auth = document.querySelector("#auth");
@@ -56,7 +73,8 @@ function renderIdentity() {
   if (identity.state === "loading") auth.replaceChildren(node("span", tr("確認中…", "Checking…"), "auth-message"));
   else if (identity.state === "signed-in") {
     const avatar = Object.assign(document.createElement("img"), { src: `https://avatars.githubusercontent.com/u/${identity.profile.id}?s=56`, alt: "", width: 28, height: 28 });
-    auth.replaceChildren(avatar, node("span", `@${identity.profile.login}`), link(tr("ログアウト", "Log out"), "/logout", "auth-link"));
+    const login = node("span", `@${identity.profile.login}`, "auth-login");
+    auth.replaceChildren(avatar, login, link(tr("ログアウト", "Log out"), "/logout", "auth-link"));
   } else {
     auth.replaceChildren(link("Sign in", signInURL(), "auth-link"));
     if (identity.state === "error") {
@@ -143,10 +161,6 @@ for (const button of document.querySelectorAll("[data-copy]")) {
       notice.textContent = tr("コピーしました。端末で実行してください。", "Copied. Run these commands in your terminal.");
     } catch { notice.textContent = tr("コピーできません。上のコマンドを選択してコピーしてください。", "Copy failed. Select and copy the commands above."); }
   });
-}
-if (new URLSearchParams(location.search).has("auth_error")) {
-  const notice = document.querySelector("#notice");
-  if (notice) notice.textContent = tr("ログインに失敗しました。Sign inから再試行してください。", "Sign-in failed. Select Sign in to retry.");
 }
 loadIdentity();
 refresh();

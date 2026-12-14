@@ -1,16 +1,23 @@
 import { Miniflare } from "miniflare";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { createAPI } from "../server/api.js";
 
-export async function database(persist) {
+export async function database(persist, through) {
   const mf = new Miniflare({ workers: [{ config: { name: "test", compatibilityDate: "2026-11-10",
     manifest: { mainModule: "index.js", modules: { "index.js": { type: "esm", contents: "export default {fetch(){return new Response('test')}}" } } },
     env: { DB: { type: "d1", id: "mashu-test" } } } }], ...(persist ? { resourcePersistencePath: persist } : {}) });
   const DB = await mf.getD1Database("DB");
-  const schema = await readFile(new URL("../migrations/0001_submissions.sql", import.meta.url), "utf8");
-  const exists = await DB.prepare("SELECT name FROM sqlite_master WHERE name = 'programs'").first();
-  if (!exists) await DB.exec(schema.replaceAll("\n", " "));
+  await migrate(DB, through);
   return { DB, close: () => mf.dispose() };
+}
+export async function migrate(db, through) {
+  await db.exec("CREATE TABLE IF NOT EXISTS test_migrations (name TEXT PRIMARY KEY)");
+  for (const name of (await readdir(new URL("../migrations/", import.meta.url))).filter((name) => name.endsWith(".sql")).sort()) {
+    if (through && name > through) break;
+    if (await db.prepare("SELECT name FROM test_migrations WHERE name = ?").bind(name).first()) continue;
+    await db.exec((await readFile(new URL(`../migrations/${name}`, import.meta.url), "utf8")).replaceAll("\n", " "));
+    await db.prepare("INSERT INTO test_migrations VALUES (?)").bind(name).run();
+  }
 }
 export const profile = { id: 90210, login: "mashu-participant", avatar_url: "https://avatars.githubusercontent.com/u/90210", html_url: "https://github.com/mashu-participant" };
 export function providerMock() {

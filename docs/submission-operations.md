@@ -17,7 +17,7 @@ APIは `submissions_not_configured`、UIは受付準備中と表示する。
 
 | 対象 | 設定 |
 | --- | --- |
-| Cloudflare D1 | 専用database一つ。`migrations/0001_submissions.sql` を適用 |
+| Cloudflare D1 | 専用database一つ。`migrations/` の0001〜0003を順番に適用 |
 | build環境 | `MASHU_D1_ID` に作成済みdatabase UUID。`MASHU_SUBMISSIONS_ENABLED=1` で受付開始 |
 | Worker | 既存 `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` / `SESSION_SIGNING_KEY` |
 | Worker runtime Secret | `VERIFIER_KEY`。ランダム32byte以上、報告専用 |
@@ -47,6 +47,25 @@ buildのD1 UUIDは公開identifierでsecretではない。`deploy.yml` のbuild�
 bindingがないまま `--no-provision` でdeployすると自動作成はされない。
 検証済みoutputの公開は既存のmaster限定workflowで行う。公開前にmigrationとSecretを揃える。
 Actionsの有効化は最後に行い、`Direct submission verifier` のmaster手動実行で接続を確認する。
+
+`0003_verifier_contract.sql` は、識別情報のない旧提出が一件でもあればCHECK制約で停止する。
+既存結果へ新しいdigestを推測で付与しない。該当する場合は公開前のmigrationを中止し、旧DBと旧版での履歴を保持する。
+旧プログラムをfreezeし、別途レビューした後継プログラムで再開する。guardを削除して移行を強行しない。
+本PRは未公開MVPの空DBへの導入を対象とし、旧データの削除・書換えや自動backfillは行わない。
+
+## 検証契約の固定とupgrade
+
+`shared/verifier-contract.json` は、固定program base、旧Lean検査器・metric・manifest・依存pin、
+`Score.lean`、`modules.js`、`local.js`、`bridge.js`、identity/job検査、Dockerfileのimage/Lean SHA、
+共有validation、bridgeがimportするCLI通信helper、Node/npm依存lock、検証workflowのSHA-256を列挙し、全体のdigestを持つ。
+全検証入力は `npm run check:verifier` とbuild時に検査し、runnerも実行前に実ファイルを照合する。
+
+Program行のdigest/manifest/versionはDB triggerで変更禁止。各提出のdigestも変更禁止。
+claim時のrunner digest、保存された提出digest、callback digestが同一でなければ409となる。
+新しい実装で同じprogramのlockを作り直しても、既存DBとの不一致により受付・claim・結果反映が停止する。
+証明・採点入力を変更するupgradeは、既存programを書き換えず後継programを作る。
+`scripts/lock-verifier.mjs --write` はこの未公開契約の初期作成用で、稼働中Programの更新手順ではない。
+契約JSONは公開program APIにも含め、再現者が保存されたmanifestを確認できる。
 
 ## 結果の信頼境界
 
@@ -82,6 +101,8 @@ IP当たり60 mutation/hour、GitHub ID当たり10 submission/day、全体100/da
 web OAuthの既存入口の濫用防止はedge rate ruleで補い、実運用前に確認する。
 
 同じidempotency keyで内容が違えば409。同一結果の再送は成功、異なる結果や古いleaseは409。
+quota検査・insert・加算は同一transaction。既存キーの再送と受付拒否は提出quotaを増やさない。
+revokeは提示されたbearerのhashだけを対象にし、失効済み・期限切れでも再実行できる。未知のtokenは401。
 scoreは1〜128の8整数の合計。小さい値だけtransactionでFrontierを更新し、同点は保持する。
 過去の棄却・失敗を削除しない。期限切れattemptも履歴に残して新しいleaseで再開し、3回で棄却する。
 受付を止める場合は `MASHU_SUBMISSIONS_ENABLED=0` で再build・公開する。D1 bindingは保持し、過去の履歴とFrontierを公開し続ける。失効APIと検証結果報告も利用できる。

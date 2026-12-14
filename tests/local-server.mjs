@@ -39,14 +39,15 @@ async function serveAsset(request) {
 async function mockRoute(url, env, cookie) {
   if (url.pathname === "/login") return new Response(null, { status: 303, headers: { location: "/__test/login" } });
   if (url.pathname === "/__test/scenario") {
-    const auth = ["out", "in", "error", "loading"].includes(url.searchParams.get("auth")) ? url.searchParams.get("auth") : "out";
+    const auth = ["out", "in", "max", "error", "loading"].includes(url.searchParams.get("auth")) ? url.searchParams.get("auth") : "out";
     const state = ["queued", "running", "accepted", "rejected"].includes(url.searchParams.get("state")) ? url.searchParams.get("state") : "empty";
     return new Response(null, { status: 303, headers: { location: "/programs/quic-encode-rv64",
       "set-cookie": `mashu_test=${auth}:${state}; Path=/; SameSite=Lax` } });
   }
-  const scenario = cookie.match(/mashu_test=(out|in|error|loading):(queued|running|accepted|rejected|empty)/);
+  const scenario = cookie.match(/mashu_test=(out|in|max|error|loading):(queued|running|accepted|rejected|empty)/);
   if (scenario && url.pathname === "/api/whoami") {
     if (scenario[1] === "loading") await new Promise((resolve) => setTimeout(resolve, 15000));
+    if (scenario[1] === "max") return Response.json({ ...profile, login: "a".repeat(39) });
     return scenario[1] === "in" ? Response.json(profile) : Response.json({ error: "test_state" }, { status: scenario[1] === "out" ? 401 : 503 });
   }
   if (scenario && url.pathname === "/api/submissions") return Response.json(scenario[2] === "empty" ? [] : [{

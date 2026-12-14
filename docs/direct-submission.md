@@ -23,7 +23,7 @@ CLI の `clone → setup → run → submit → status` が提出の唯一の経
 | 再現者 | GET `/api/submissions/:id/artifact`。公開tar、SHA-256 ETag |
 | CLI login / logout | POST `/api/auth/exchange` `{githubToken}`、`/api/auth/revoke`。Mashu bearerのみ保存 |
 | CLI submit | POST `/api/submissions` `{artifact: base64, metadata: {note, model, harness}}`、`Idempotency-Key` |
-| fetch / report | POST `/api/verifier/claim`、`/api/verifier/:id/result`。共有Secretで認証、結果にlease/base/version必須 |
+| fetch / report | POST `/api/verifier/claim`、`/api/verifier/:id/result`。共有Secretで認証、両方にverifierDigest、結果にはlease/base/versionも必須 |
 
 ## 決定
 
@@ -38,10 +38,13 @@ GitHub Actions が定期的に1件を lease し、独立ジョブで検証し、
 - Program ID は `quic-encode-rv64` だけ。基準 commit は `00c87ca7b20c3a8e019c56171794669c3b223bd9`。
 - 編集可能なパスは `programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Submission.lean` だけ。
 - verifier contract/version、基準commit、SHA-256、metricは各提出に固定する。
+- `shared/verifier-contract.json` のdigestが旧manifestに加えScore.lean、modules.js、runner、Dockerfile、依存lock、workflowを含む全検証入力を識別する。
+- DBのProgramにdigestとmanifest全体を不変保存し、提出行にもdigestを保存する。API・runner・callbackで一致を要求し、upgradeによる差替えを拒否する。
 - 正確な動的RV64命令数を比較し、小さい値だけがFrontierを更新する。同点は既存を保持。
 - 1/2/4/8 byteに各2ケース。既存基準26/38/60/99、合計446。実時間の改善を意味しない。
 - `queued → running → accepted/rejected` のみ。期限切れleaseは新しいattemptとして再実行し、旧attemptの結果を拒否。
 - 同じ所有者とidempotency keyの再送は同一内容なら同じID、異なる内容なら409。
+- quota判定・insert・件数加算はSQLite triggerにより一つのtransaction。同時再送も件数を消費するのは一度だけ。
 - 結果・Frontier昇格は同じD1 transaction。重複結果は同一digestのみ成功。
 - 失敗と棄却は削除しない。公開note・model・harness・GitHub ID/login・hash・状態・スコアを記録する。
 - modelとharnessは別々の必須項目。claimed scoreは不要で、検証器が独立に確定する。

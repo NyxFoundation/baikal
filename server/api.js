@@ -1,7 +1,8 @@
 import { Buffer } from "node:buffer";
+import verifierContract from "../shared/verifier-contract.json" with { type: "json" };
 import { boundedBody, fail, metadata, PROGRAM, PublicError, readJSON, scoreResult, sha256 } from "../shared/contract.js";
 import { validateArchive } from "../shared/archive.js";
-import { authenticate, authenticateVerifier, exchange } from "./credentials.js";
+import { authenticate, authenticateVerifier, exchange, revoke } from "./credentials.js";
 import { claim, complete, createSubmission, getSubmission, listSubmissions, rateLimit, statement } from "./store.js";
 
 export const json = (value, status = 200) => new Response(JSON.stringify(value), { status,
@@ -9,9 +10,11 @@ export const json = (value, status = 200) => new Response(JSON.stringify(value),
     "x-content-type-options": "nosniff", ...(status === 429 ? { "retry-after": "3600" } : {}) } });
 
 async function publicProgram(env) {
-  const enabled = env.SUBMISSIONS_ENABLED === "1" && Boolean(env.DB);
   const row = env.DB ? await statement(env.DB, "SELECT * FROM programs WHERE id = ?", PROGRAM.id).first() : null;
-  return { ...PROGRAM, enabled, historyAvailable: Boolean(env.DB), frontier: { score: row?.frontier_score ?? PROGRAM.baseline,
+  const enabled = env.SUBMISSIONS_ENABLED === "1" && row?.verifier_digest === PROGRAM.verifierDigest;
+  return { ...PROGRAM, verifierDigest: row?.verifier_digest ?? PROGRAM.verifierDigest,
+    verifierContract: row ? JSON.parse(row.verifier_manifest) : verifierContract,
+    enabled, historyAvailable: Boolean(env.DB), frontier: { score: row?.frontier_score ?? PROGRAM.baseline,
     submission: row?.frontier_id ?? null } };
 }
 async function submit(request, env) {
@@ -30,10 +33,11 @@ async function submit(request, env) {
 async function verifier(request, env, path) {
   await authenticateVerifier(request, env);
   if (request.method !== "POST") fail("method_not_allowed", 405);
+  const body = await readJSON(request, 4096);
+  if (body?.verifierDigest !== PROGRAM.verifierDigest) fail("verifier_contract_mismatch", 409);
   if (path === "/api/verifier/claim") return json(await claim(env.DB));
   const match = path.match(/^\/api\/verifier\/([a-f0-9-]{36})\/result$/);
   if (!match) fail("not_found", 404);
-  const body = await readJSON(request, 4096);
   if (!body || typeof body.lease !== "string" || body.version !== PROGRAM.version || body.base !== PROGRAM.base) fail("invalid_result");
   return json(await complete(env.DB, match[1], body, scoreResult(body)));
 }
@@ -73,9 +77,8 @@ async function route(request, env, fetchImpl) {
     return json(await exchange(env, body?.githubToken, fetchImpl));
   }
   if (path === "/api/auth/revoke") {
-    const user = await authenticate(request, env.DB);
     await boundedBody(request, 64);
-    await statement(env.DB, "UPDATE credentials SET revoked = 1 WHERE hash = ?", user.hash).run();
+    await revoke(request, env.DB);
     return json({ revoked: true });
   }
   if (path === "/api/submissions") {
