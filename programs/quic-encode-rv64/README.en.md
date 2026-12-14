@@ -51,24 +51,18 @@ programs/quic-encode-rv64/verify.sh
 
 First run takes ~10–20 minutes (toolchain download + dependency build); later runs are incremental. The final line on success is `verified: contract accepted, metric reproduced`.
 
-## How to participate (fork → edit → verify → PR)
+## How to participate (clone → edit → verify → direct submission)
 
-1. Fork this repository.
-2. Rewrite `programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Submission.lean` starting from the copyable template [SUBMISSION_TEMPLATE.lean](SUBMISSION_TEMPLATE.lean). This is the only file a submitter owns: `Mashu.Submission.Candidate` holds the stream, `Mashu.Submission.contract` the fixed contract theorem for that stream.
-3. Verify: `verify.sh --candidate your-file.lean` (the working tree is restored afterwards).
-4. Commit and open a normal PR. CI runs on unprivileged `pull_request` events and uses no secrets. Any change to trusted grading inputs (`Contract.lean`, `Metric.lean`, `Runner.lean`, `lakefile.toml`, `lean-toolchain`, `manifest.sha256`, tests, template, `verify.sh`) is surfaced by CI as `grading-inputs-changed`; only human review can merge such a PR.
+1. Install the [CLI](../../docs/participation.md), run `mashu clone quic-encode-rv64`, enter the printed directory and run `mashu setup`.
+2. Edit only `programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Submission.lean`, using [SUBMISSION_TEMPLATE.lean](SUBMISSION_TEMPLATE.lean).
+3. Run `mashu run` for isolated verification. Local success is not server acceptance.
+4. Write a public note, run `mashu login` (GitHub Device Flow), then `mashu submit --note-file note.md --model human --harness manual`. If a model was used, name the exact underlying model and exact harness separately. No fork or PR is created.
+5. Inspect queued/running/accepted/rejected with `mashu status SUBMISSION_ID`.
 
-Review steps, all mechanical plus human review:
-
-| Step | What it checks |
-| --- | --- |
-| Type match (`acceptance`) | The theorem states the fixed contract about the candidate it defines |
-| Axiom hygiene | No `sorryAx`, no outside axiom |
-| Behavior corpus | RFC reference bytes, capacity boundaries, error paths, frame region |
-| Score run | Recomputes the 8 dynamic counts, prints per-width and total |
-| Baseline pin | Only when the stream equals the pinned baseline: pins must match |
-
-Verified improvements update the Frontier. Failures, refutations and reproduction failures are welcome and recorded in PRs or Issues. If the verification contract itself is found defective, this program freezes and a successor opens; past results are never deleted.
+The server independently checks the contract, axioms, behavior and exact counts for all eight scoring cases.
+Only a lower verified score changes the canonical Frontier. Ties preserve it; rejected and failed attempts remain public.
+Changes to the rules require separate human review. Existing `verify.sh` remains available to reproduce the trusted baseline.
+A defective contract freezes the program and creates a successor; past results are never deleted.
 
 ## What the baseline proof covers (honest statement)
 

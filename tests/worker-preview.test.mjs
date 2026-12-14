@@ -72,9 +72,9 @@ const request = (path, options = {}) => fetch(new URL(path, base), {
 test("should serve real HTML, CSS, JavaScript and SVG from generated assets", async () => {
   for (const [route, file, contentType] of [
     ["/", "index.html", "text/html"],
-    ["/program", "program.html", "text/html"],
-    ["/landing.css", "landing.css", "text/css"],
-    ["/landing.js", "landing.js", "javascript"],
+    ["/programs/quic-encode-rv64", "programs/quic-encode-rv64.html", "text/html"],
+    ["/site.css", "site.css", "text/css"],
+    ["/site.js", "site.js", "javascript"],
     ["/assets/mashu-mark.svg", "assets/mashu-mark.svg", "image/svg+xml"],
   ]) {
     const response = await request(route);
@@ -85,11 +85,14 @@ test("should serve real HTML, CSS, JavaScript and SVG from generated assets", as
 });
 
 test("should preserve HTML canonical redirects and return 404 for unknown routes", async () => {
-  for (const [route, location] of [["/index.html", "/"], ["/program.html", "/program"], ["/program/", "/program"]]) {
+  for (const [route, location] of [["/index.html", "/"]]) {
     const response = await request(route);
     assert.equal(response.status, 307, route);
     assert.equal(response.headers.get("location"), location, route);
   }
+  const legacy = await request("/program.html");
+  assert.equal(legacy.status, 308);
+  assert.equal(legacy.headers.get("location"), "/programs/quic-encode-rv64");
   const missing = await request("/missing-page");
   assert.equal(missing.status, 404);
   assert.equal(await missing.text(), "");

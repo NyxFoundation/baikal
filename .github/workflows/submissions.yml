@@ -1,0 +1,92 @@
+name: Direct submission verifier
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: direct-submission-verifier
+  cancel-in-progress: false
+jobs:
+  fetch:
+    if: github.ref == 'refs/heads/master' && vars.MASHU_SUBMISSIONS_ENABLED == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      claimed: ${{ steps.claim.outputs.claimed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - id: claim
+        run: node verifier/bridge.js claim
+        env:
+          MASHU_API_ORIGIN: ${{ vars.MASHU_API_ORIGIN }}
+          MASHU_VERIFIER_KEY: ${{ secrets.MASHU_VERIFIER_KEY }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.claim.outputs.claimed == 'true'
+        with:
+          name: claimed-job
+          path: job.json
+          retention-days: 7
+          if-no-files-found: error
+  verify:
+    needs: fetch
+    if: needs.fetch.outputs.claimed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: claimed-job
+      # Only readonly data enters the container. No host environment, credentials,
+      # Actions command files, Docker socket or writable host paths are mounted.
+      - run: node verifier/bridge.js verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: verdict
+          path: result.json
+          retention-days: 7
+          if-no-files-found: error
+  report:
+    needs: [fetch, verify]
+    if: always() && needs.fetch.outputs.claimed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: claimed-job
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.verify.result == 'success'
+        with:
+          name: verdict
+      - run: node verifier/bridge.js report
+        env:
+          MASHU_API_ORIGIN: ${{ vars.MASHU_API_ORIGIN }}
+          MASHU_VERIFIER_KEY: ${{ secrets.MASHU_VERIFIER_KEY }}

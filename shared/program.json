@@ -1,0 +1,20 @@
+{
+  "id": "quic-encode-rv64",
+  "version": "quic-encode-rv64/v1",
+  "base": "00c87ca7b20c3a8e019c56171794669c3b223bd9",
+  "repository": "https://github.com/NyxFoundation/mashu.git",
+  "editable": "programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Submission.lean",
+  "metric": "rv64-dynamic-instructions-equal-width",
+  "baseline": 446,
+  "perVector": [
+    26,
+    26,
+    38,
+    38,
+    60,
+    60,
+    99,
+    99
+  ],
+  "claimedScoreRequired": false
+}

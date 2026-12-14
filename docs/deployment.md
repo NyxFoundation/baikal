@@ -47,7 +47,7 @@ npm run deploy:dry-run
 npm run test:preview
 ```
 
-`npm test` は既存の mock-provider 認証テストと landing テスト。
+`npm test` はmock-provider認証、D1状態遷移、tar検査、固定metric、サイトのbehaviorテスト。
 `test:build` は Build Output の Worker 名・互換性日付・アセット設定・実ファイルを確認する。
 `test:preview` は生成済み Worker とアセットをローカル workerd で配信し、HTML/CSS/JS/SVG、
 HTML のリダイレクト、404、認証未設定時の応答を HTTP 経由で確認する。
@@ -80,6 +80,14 @@ Vite の `publicDir: "design"` で解決した。Worker ソースと OAuth の�
 `cf deploy --prebuilt --no-provision` で同じ成果物を公開する。生成物は git 管理しない。
 
 ## CI authentication and release
+
+直接提出の追加後は、`/api/*`、旧 `/program.html`、新プログラムURLをWorker優先にする。
+`program.html` は308で `/programs/quic-encode-rv64` へ転送する。
+`nodejs_compat` はtar-streamの標準streamを使うために有効化する。
+`MASHU_D1_ID` が設定されたbuildだけDB bindingを有効にする。
+受付開始にはさらに `MASHU_SUBMISSIONS_ENABLED=1` が必要。
+本番migration・Device Flow・verifier Secretの準備は [submission operations](submission-operations.md) を参照。
+CIは通常テストに加え、独立した `direct CLI and isolated verifier` ジョブでmock E2Eを実行する。
 
 `.github/workflows/auth-tests.yml` は PR（fork を含む）と `master` push で動き、secrets を渡さない。
 `.github/workflows/deploy.yml` は `master` push または `master` を指定した手動実行で動く。

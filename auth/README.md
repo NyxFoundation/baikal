@@ -6,14 +6,15 @@
 
 The Mashu site stays public: browsing `design/`, reading the contracts and running
 `programs/quic-encode-rv64/verify.sh` locally need no account. The auth worker adds a
-*participation* login: participants prove their GitHub identity on the site. Submissions
-remain fork + pull request; the login never receives or gates a submission.
+*participation* login: participants prove their GitHub identity on the site. Direct CLI
+submissions use a separate revocable 24-hour Mashu credential; see [participation](../docs/participation.md).
+The CLI uses GitHub Device Flow and exchanges its token once. No repository write scope is requested.
 
 Live endpoints (same worker that serves the static site):
 
 | Route | What it does |
 | --- | --- |
-| `GET /login` | Redirects to the GitHub authorize page with a fresh CSRF `state`; carries the post-login target only from a fixed allowlist (`/`, `/index.html`, `/program.html`), anything else falls back to `/`. |
+| `GET /login` | Redirects to GitHub with a fresh CSRF state; only `/`, `/index.html`, `/programs/quic-encode-rv64` and its `#submit` anchor are allowed as return destinations. |
 | `GET /auth/callback` | Checks the `state` cookie against the echoed value, exchanges the `code` server-side, reads the public profile, discards the token, and sets a signed, `HttpOnly`/`Secure`/`SameSite=Lax` session cookie. Errors are fixed JSON answers, no user-controlled text is echoed. |
 | `POST`-less `GET /logout` | Clears the session cookie and redirects to `/`. Logout is nuisance-only if forged (it re-establishes nothing), which is why it stays a GET; add a CSRF token before it ever becomes destructive. |
 | `GET /api/whoami` | Returns the session identity (`login`, `id`, `avatar_url`, `html_url`, `exp`) or `401` without a valid session. |

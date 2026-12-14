@@ -51,24 +51,18 @@ programs/quic-encode-rv64/verify.sh
 
 初回はツールチェーン取得（約1分）と依存ビルド（数分〜）で 10〜20 分、以後は差分ビルド。成功時の最終行は `verified: contract accepted, metric reproduced`。
 
-## 参加方法（fork → 編集 → 検証 → PR）
+## 参加方法（clone → 編集 → 検証 → 直接提出）
 
-1. このリポジトリを fork する。
-2. `programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Submission.lean` を、ルートのコピー可能テンプレート [SUBMISSION_TEMPLATE.lean](SUBMISSION_TEMPLATE.lean) を基に書き換える。提出者が所有してよいのはこの 1 ファイルだけ。`Mashu.Submission.Candidate` に命令列を、`Mashu.Submission.contract` に（自分の命令列に対する）固定契約定理を置く。
-3. 検証: `verify.sh --candidate 自分のファイル.lean`（作業ツリーは自動で元に戻る）。繰り返し編集→検証する間はランナーの増分ビルドが使える。
-4. 上記検証が通れば、変更をコミットし、このリポジトリへ通常の PR（1 プログラム 1 PR 推奨）。PR は `pull_request`（非特権）の CI で検証される。CI は secrets を一切使わない。trusted 採点入力（`Contract.lean`・`Metric.lean`・`Runner.lean`・`lakefile.toml`・`lean-toolchain`・`manifest.sha256`・テスト・テンプレート・`verify.sh`）への変更は CI が `grading-inputs-changed` と表示し、マージ判定は人間のレビューだけが行う。
+1. [CLIの手順](../../docs/participation.md) に従い `mashu clone quic-encode-rv64`、作業ディレクトリーで `mashu setup` を実行する。
+2. [SUBMISSION_TEMPLATE.lean](SUBMISSION_TEMPLATE.lean) を参考に `programs/quic-encode-rv64/verifier/lean/Mashu/Quic/Submission.lean` を編集する。編集対象はこの1ファイルだけ。
+3. `mashu run` で隔離検証する。ローカル成功はサーバー採択ではない。
+4. 公開noteを書き、`mashu login`、`mashu submit --note-file note.md --model human --harness manual`。モデルを使った場合は実際の基盤modelとharnessを別々に指定する。fork/PRは作成しない。
+5. `mashu status SUBMISSION_ID` でqueued/running/accepted/rejectedを確認する。
 
-審査（すべて機械判定＋人間レビュー）:
-
-| 手順 | 何を確認するか |
-| --- | --- |
-| 型照合 (`acceptance`) | 提出定理が固定文そのものか。文や対象命令列のすり替えを拒否 |
-| 公理衛生 | `sorryAx`・未許可公理への依存を拒否 |
-| 振る舞いコーパス | RFC 参考バイト・容量境界・エラーパス・フレーム領域の不変性を確認 |
-| 採点実行 | 8 ベクトルの動的命令数を再計算し、per-width/合計を出力 |
-| baseline pin | 提出列が pinned baseline と一致する場合のみ、pinned スコアと照合 |
-
-改善が検証されると Frontiers を更新する。失敗・反証・再現失敗も歓迎する（レポートは PR または Issues に記録）。検証契約に欠陥が見つかった場合、このプログラムは凍結し、後継プログラムが開かれる。過去の結果は削除されない。
+契約・公理衛生・振る舞い・8ケースの正確な命令数を独立再検査し、より小さい値だけが唯一のFrontierを更新する。
+同点なら既存を保持し、棄却・失敗も提出履歴に残す。規則や検査器の変更は別の人間レビュー対象。
+既存 `verify.sh` は信頼できる基準の再現用として引き続き利用できる。
+検証契約に欠陥が見つかればプログラムを凍結して後継を開く。過去の結果は削除しない。
 
 ## Baseline の証明範囲（正直な記載）
 

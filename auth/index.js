@@ -3,8 +3,7 @@
 // Boundaries of this feature:
 // - Browsing and local program verification stay public: every non-auth
 //   request falls through to the static assets unchanged.
-// - Submissions stay on GitHub (fork + pull request); the login never gates
-//   or receives submissions.
+// - Web login identifies the reader; direct submissions use a separate revocable CLI credential.
 // - The session identifies the participant only. The GitHub access token is
 //   used once inside the callback to read the public profile and is then
 //   discarded; it is never stored, sent to the browser, or written to logs.
@@ -16,6 +15,9 @@
 // absent the auth endpoints answer 503 with a setup hint and the site keeps
 // browsing; nothing fails closed for public content.
 
+import { createAPI } from "../server/api.js";
+import { validProfile } from "../server/credentials.js";
+
 const SESSION_COOKIE = "mashu_session";
 const STATE_COOKIE = "mashu_oauth_state";
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -23,7 +25,7 @@ const STATE_TTL_SECONDS = 10 * 60;
 
 // Fixed post-login destinations. A `next` outside this list falls back to /.
 // Allowing arbitrary destinations here would hand out an open redirect.
-const POST_LOGIN_REDIRECTS = ["/", "/index.html", "/program.html"];
+const POST_LOGIN_REDIRECTS = ["/", "/index.html", "/programs/quic-encode-rv64", "/programs/quic-encode-rv64#submit"];
 
 const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
@@ -54,9 +56,7 @@ function base64UrlDecode(value) {
 }
 
 function encodeUtf8(text) {
-  const bytes = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i) & 0xff;
-  return bytes;
+  return new TextEncoder().encode(text);
 }
 
 async function hmacKey(secret) {
@@ -178,15 +178,20 @@ export async function readSession(env, cookieValue, atSeconds) {
   }
   if (payload.v !== 1) return null;
   if (typeof payload.exp !== "number" || payload.exp <= atSeconds) return null;
+  if (!validProfile(payload)) return null;
   return payload;
 }
 
 /** Deterministic OAuth client; tests inject `fetchImpl` to stand in for GitHub. */
 export function createAuthApp({ fetchImpl = globalThis.fetch } = {}) {
+  const api = createAPI({ fetchImpl });
   return async function handleRequest(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
     const secure = cookieSecure(env, request.url);
+
+    if (path === "/program.html") return redirect("/programs/quic-encode-rv64", [], 308);
+    if (path.startsWith("/api/") && path !== "/api/whoami") return api(request, env);
 
     if (path === "/login" || path === "/login/") {
       if (!configured(env)) return missingSecrets();
@@ -271,7 +276,7 @@ export function createAuthApp({ fetchImpl = globalThis.fetch } = {}) {
         return keep(502, { error: "auth_profile_unavailable" });
       }
       const profile = await profileResponse.json().catch(() => null);
-      if (!profile || typeof profile.login !== "string" || profile.login.length > 100) {
+      if (!validProfile(profile)) {
         return keep(502, { error: "auth_profile_unavailable" });
       }
 
@@ -302,7 +307,9 @@ export function createAuthApp({ fetchImpl = globalThis.fetch } = {}) {
       });
     }
 
-    if (env.ASSETS) return env.ASSETS.fetch(request);
+    if (env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
     return respond(500, { error: "auth_assets_missing" });
   };
 }

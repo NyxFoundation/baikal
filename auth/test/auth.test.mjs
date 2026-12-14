@@ -71,7 +71,7 @@ test("login redirects to the GitHub authorize page with a state cookie and the f
 
 test("login keeps only allowlisted next targets and falls back to / otherwise", async () => {
   for (const [next, stored, finalTarget] of [
-    ["/program.html", "/program.html", "/program.html"],
+    ["/programs/quic-encode-rv64", "/programs/quic-encode-rv64", "/programs/quic-encode-rv64"],
     ["/", "/", "/"],
     ["//evil.test", "/", "/"],
     ["https://evil.test", "/", "/"],
@@ -90,7 +90,7 @@ test("the full happy path exchanges the code server-side, sets a signed session 
   const mock = createMockGitHub({ clientId: "cid-123", clientSecret: "csecret-456" });
   const app = createAuthApp({ fetchImpl: mock });
 
-  const login = await app(siteRequest("/login?next=/program.html"), ENV_WITH_SECRET, {});
+  const login = await app(siteRequest("/login?next=/programs/quic-encode-rv64"), ENV_WITH_SECRET, {});
   const stateCookie = getSetCookie(login)[0];
   const stateValue = stateCookie.split(";")[0].split("=")[1];
   const state = new URL(login.headers.get("location")).searchParams.get("state");
@@ -104,7 +104,7 @@ test("the full happy path exchanges the code server-side, sets a signed session 
     {},
   );
   assert.equal(callback.status, 303);
-  assert.equal(callback.headers.get("location"), "/program.html");
+  assert.equal(callback.headers.get("location"), "/programs/quic-encode-rv64");
 
   const sessionCookie = sessionFrom(callback);
   assert.ok(sessionCookie, "a session cookie is set");

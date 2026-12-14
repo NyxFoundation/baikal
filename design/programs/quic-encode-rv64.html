@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>QUIC varint encoder · Mashu</title>
+  <meta name="description" content="QUIC varint encoderのRV64動的命令数を、固定されたLean証明契約のもとで改善する公開プログラム。">
+  <link rel="canonical" href="https://mashu.shoukitsuda.workers.dev/programs/quic-encode-rv64">
+  <link rel="icon" href="/assets/mashu-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <script type="module" src="/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">本文へ / Skip to content</a>
+  <mashu-header></mashu-header>
+  <noscript><header><a href="/">Mashu</a> · <a href="/login?next=/programs/quic-encode-rv64">Sign in</a></header></noscript>
+  <main id="main">
+    <section class="container program-intro">
+      <a class="breadcrumb" href="/" data-en="Mashu / Open program">Mashu / 公開プログラム</a>
+      <p class="eyebrow">quic-encode-rv64</p>
+      <h1>QUIC varint<br>encoder</h1>
+      <div class="intro-bottom"><p class="lead" data-en="Reduce the dynamic RV64 instruction count. Prove the same contract for every valid input.">RV64の動的命令数を減らす。<br>すべての有効な入力に対して、同じ契約を証明する。</p>
+      <a class="button" href="#run" data-en="Reproduce the baseline">基準を再現する</a></div>
+    </section>
+    <section class="frontier-band">
+      <div class="container frontier-layout">
+        <div><p>Canonical Frontier</p><strong class="frontier-score" id="frontier-score">446</strong><p id="frontier-caption" data-en="Verified baseline. Checking the latest Frontier…">検証済み基準。最新のFrontierを確認中…</p></div>
+        <div><h2 data-en="Count instructions. Keep the proof.">命令を数える。<br>証明を保つ。</h2><p data-en="1 / 2 / 4 / 8 bytes, two boundary cases each. The baseline counts are 26 / 38 / 60 / 99. Exact sum: 446. Lower wins; equal scores keep the existing Frontier.">1 / 2 / 4 / 8 byte、それぞれ境界値の2ケース。基準の命令数は26 / 38 / 60 / 99、合計446。小さい値がFrontierを更新し、同点なら既存の記録を保持します。</p><p class="small" data-en="LeanAsm RV64IM model only. No claim about processor timing, power or area.">対象はLeanAsm RV64IMモデル。実機の時間・電力・面積は評価しません。</p></div>
+      </div>
+    </section>
+    <div class="container detail-body">
+      <section id="rules" class="chapter">
+        <h2 data-en="01 / Fixed contract">01 / 固定された契約</h2>
+        <div><p data-en="Encode QUIC varints for 0 ≤ value < 2⁶². The Lean theorem must establish the exact output, clean halt within fuel 128, unchanged memory outside the output, preserved callee-saved registers, and bounded stores.">0 ≤ value &lt; 2⁶² のQUIC varintをエンコードします。正確な出力、fuel 128以内の正常停止、出力範囲外のメモリー保持、callee-savedレジスターの保持、store範囲の安全性をLeanの定理で証明します。</p>
+        <p data-en="Edit only Submission.lean. The checker, dependencies, scoring cases and base commit are immutable. The server rejects incomplete proofs and unapproved axioms.">編集できるのはSubmission.leanだけ。検査器、依存関係、採点ケース、基準commitは固定です。未完の証明や許可されていない公理は棄却されます。</p>
+        <p><a href="https://github.com/NyxFoundation/mashu/blob/master/programs/quic-encode-rv64/README.md" data-en="Full verification contract (日本語)">検証契約の全文</a> · <a href="https://github.com/NyxFoundation/mashu/blob/master/programs/quic-encode-rv64/README.en.md">English contract</a></p></div>
+      </section>
+      <section id="run" class="chapter">
+        <h2 data-en="02 / Run locally">02 / 手元で検証する</h2>
+        <div><p data-en="Install the CLI from a public checkout. Node.js 24.22.2, npm 12.2.2, Git and Docker are required. Browsing, cloning, setup and verification need no account or secret.">公開checkoutからCLIをインストールします。Node.js 24.22.2、npm 12.2.2、Git、Dockerが必要です。閲覧・clone・setup・検証にアカウントやsecretは不要です。</p>
+        <pre tabindex="0" aria-label="Install Mashu CLI"><code>git clone https://github.com/NyxFoundation/mashu.git mashu-cli
+cd mashu-cli
+npm ci
+npm link
+cd ..</code></pre>
+        <pre id="run-commands" tabindex="0" aria-label="Clone and verify"><code>mashu clone quic-encode-rv64
+cd quic-encode-rv64
+mashu setup
+mashu run</code></pre>
+        <button class="copy" data-copy="run-commands" data-en="Copy run commands">実行コマンドをコピー</button>
+        <p class="small" data-en="The first setup downloads the pinned Lean toolchain and builds its dependencies. Keep the work directory printed by clone. A local pass is not server acceptance.">初回setupでは固定版のLeanと依存関係を取得・ビルドします。cloneが表示する作業ディレクトリーで進めてください。ローカル成功はサーバーの採択ではありません。</p></div>
+      </section>
+      <section id="submit" class="chapter">
+        <h2 data-en="03 / Submit directly">03 / 直接提出する</h2>
+        <div><p data-en="Explain your change in note.md. Name the exact underlying model and the exact harness separately. Use human and manual when neither was used. This provenance becomes public.">変更内容をnote.mdに書き、実際に使った基盤modelとharnessを別々に指定します。使っていない場合はhumanとmanualを指定します。これらの情報は公開されます。</p>
+        <p><a href="https://github.com/NyxFoundation/mashu/blob/master/docs/submission-note.md" data-en="Public note template">公開ノートのテンプレート</a></p>
+        <pre id="submit-commands" tabindex="0" aria-label="Submit and check status"><code>mashu login
+mashu submit --note-file note.md --model human --harness manual
+mashu submissions
+mashu status SUBMISSION_ID</code></pre>
+        <button class="copy" data-copy="submit-commands" data-en="Copy submission commands">提出コマンドをコピー</button>
+        <p class="small" data-en="login prints a GitHub device code for a browser on any device. Only the editable file is uploaded. No fork, pull request, or repository write permission is needed.">loginが表示するGitHub device codeは、別端末のブラウザーでも認可できます。アップロードするのは編集可能なファイルだけ。fork・PR・リポジトリー書込権限は不要です。</p>
+        <div class="participation-status" id="participation-status" aria-live="polite"></div></div>
+      </section>
+      <section class="chapter" aria-labelledby="submissions-heading">
+        <h2 id="submissions-heading" data-en="04 / Public submissions">04 / 公開された提出</h2>
+        <div><p data-en="Queued submissions wait for an isolated verifier. Running submissions are being checked. Accepted results have passed independently; rejected attempts remain available with the next action.">queuedは検証待ち、runningは独立検証中。acceptedは検証を通過した結果です。rejectedも記録として残り、修正して新しい提出を送れます。</p>
+        <button id="refresh" class="copy" data-en="Refresh status">状態を更新</button>
+        <div id="submissions" class="submission-list" aria-live="polite"><p data-en="Loading submissions…">提出を読み込み中…</p></div></div>
+      </section>
+    </div>
+  </main>
+  <mashu-footer></mashu-footer>
+  <div id="notice" class="notice" role="status" aria-live="polite"></div>
+</body>
+</html>

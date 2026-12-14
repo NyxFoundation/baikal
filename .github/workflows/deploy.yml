@@ -20,6 +20,8 @@ jobs:
     env:
       CF_SEND_TELEMETRY: "false"
       DO_NOT_TRACK: "1"
+      MASHU_D1_ID: ${{ vars.MASHU_D1_ID }}
+      MASHU_SUBMISSIONS_ENABLED: ${{ vars.MASHU_SUBMISSIONS_ENABLED }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
