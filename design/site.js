@@ -17,38 +17,9 @@ if (authError) {
 let identity = { state: "loading" };
 let program = null;
 
-class MashuHeader extends HTMLElement {
-  connectedCallback() {
-    const header = node("header", "", "site-header container");
-    const brand = link("", "/", "brand");
-    const mark = Object.assign(document.createElement("img"), { src: "/assets/mashu-mark.svg", alt: "", width: 24, height: 24 });
-    brand.append(mark, node("span", "Mashu"));
-    const language = node("button", "English", "language");
-    language.setAttribute("aria-label", "Switch language / 表示言語を変更");
-    language.addEventListener("click", () => setLanguage(document.documentElement.lang === "en" ? "ja" : "en"));
-    const actions = node("div", "", "header-actions");
-    const auth = node("div", "", "auth");
-    auth.id = "auth";
-    auth.setAttribute("aria-live", "polite");
-    actions.append(language, auth);
-    header.append(brand, node("p", "An open frontier for human knowledge", "header-note"), actions);
-    const alert = node("div", "", "auth-alert container");
-    alert.id = "auth-alert";
-    alert.setAttribute("role", "alert");
-    this.replaceChildren(header, alert);
-    renderIdentity();
-    renderAuthError();
-  }
-}
-class MashuFooter extends HTMLElement {
-  connectedCallback() {
-    const footer = node("footer", "", "site-footer container");
-    footer.append(node("span", "Mashu / Nyx Foundation"), link("GitHub", "https://github.com/NyxFoundation/mashu"));
-    this.replaceChildren(footer);
-  }
-}
-customElements.define("mashu-header", MashuHeader);
-customElements.define("mashu-footer", MashuFooter);
+document.querySelector(".language")?.addEventListener("click", () =>
+  setLanguage(document.documentElement.lang === "en" ? "ja" : "en"));
+renderAuthError();
 
 function setLanguage(language) {
   document.documentElement.lang = language;

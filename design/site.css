@@ -1,75 +1,63 @@
-@import url('/tokens.css');
-* { box-sizing: border-box; }
-html { scroll-padding-top: 2rem; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.8 var(--font); }
-mashu-header { display: block; min-height: 194px; }
-a { color: inherit; text-underline-offset: .25em; }
-a:hover { color: var(--blue); }
-a:active, button:active { opacity: .75; }
-button, summary, a { cursor: pointer; }
-button { font: inherit; }
-button:disabled { cursor: wait; opacity: .65; }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
-h1, h2, h3, p { margin: 0 0 1.25rem; }
-h1, h2, h3 { line-height: 1.15; font-weight: 750; overflow-wrap: anywhere; }
-h1 { letter-spacing: -.035em; }
-h2 { font-size: clamp(1.75rem, 4vw, 3.5rem); }
-p { max-width: 65ch; }
-.container { width: min(calc(100% - 2.5rem), var(--container)); margin-inline: auto; }
-.skip { position: absolute; top: -5rem; left: 1rem; z-index: 9; padding: .75rem; background: white; }
-.skip:focus { top: .5rem; }
-.site-header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; padding-block: 1.25rem; border-bottom: 1px solid var(--line); }
-.brand { display: inline-flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: .65rem; font-size: 1.6rem; font-weight: 750; text-decoration: none; color: var(--blue); }
-.brand img { width: 24px; height: 24px; }
-.header-actions { display: contents; }
-.language { margin-left: auto; }
-.language, .copy, .auth-link { border: 1px solid var(--control); background: transparent; color: var(--ink); border-radius: 3px; padding: .5rem .75rem; min-height: 44px; }
-.language:hover, .copy:hover, .auth-link:hover { background: var(--wash); }
-.auth-link { text-decoration: none; display: inline-flex; align-items: center; gap: .5rem; }
-.auth { flex: 1 1 100%; min-width: 0; max-width: 100%; min-height: 92px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: flex-end; gap: .5rem; }
+@import url('/landing.css');
+
+/* Let the original typography reflow at 200% on very narrow screens. */
+.section-pad, .site-footer { overflow-wrap: anywhere; }
+.site-footer { container-type: inline-size; }
+.footer-wordmark { font-size: clamp(1.5rem, min(27vw, 32cqi), 32rem); }
+
+/* Add participation controls to the original Mashu header. */
+.header-actions { flex-wrap: wrap; justify-content: flex-end; gap: .5rem 1rem; min-width: 0; max-width: 100%; }
+.auth { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; max-width: min(100%, 22rem); }
 .auth img { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; }
-.auth-login { flex: 1 1 6rem; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.auth-login { flex: 1 1 6rem; min-width: 0; overflow-wrap: anywhere; font-size: .875rem; }
+.auth-link { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem; font-size: .875rem; }
 .auth .auth-link { flex-shrink: 0; }
-.auth-alert { padding-block: 1rem; border-bottom: 1px solid var(--control); }
+.auth-message { font-size: .8125rem; max-width: 14rem; }
+.auth-alert { padding: 1rem var(--gutter); border-bottom: 1px solid var(--control); }
 .auth-alert:empty { display: none; }
 .auth-alert p { margin-bottom: .5rem; }
-.auth-message { font-size: .875rem; max-width: 14rem; }
-.header-note { display: none; }
-.hero { padding-block: 3.5rem; }
-.eyebrow { font-size: .875rem; font-weight: 650; }
-.hero h1 { color: var(--blue); font-size: clamp(4rem, 12vw, 9rem); margin-block: 1.5rem 2.5rem; }
-.hero-aside { max-width: 32rem; }
-.lead { font-size: clamp(1.15rem, 2.2vw, 1.5rem); line-height: 1.6; }
-.button { display: inline-block; background: var(--blue); color: white; padding: .85rem 1.25rem; border: 2px solid var(--blue); border-radius: 3px; text-decoration: none; font-weight: 650; min-height: 48px; }
-.button:hover { color: var(--blue); background: white; }
-.program-band { background: var(--wash); padding-block: 3rem; }
-.program-layout { display: grid; gap: 2.5rem; }
-.program-layout h2 { font-size: clamp(2.5rem, 6vw, 4.5rem); }
-.program-id { font: .875rem/1.6 var(--mono); overflow-wrap: anywhere; }
-.text-link { display: inline-block; min-height: 44px; padding-block: .5rem; font-weight: 650; }
-.baseline { border-top: 1px solid var(--control); padding-top: 1.5rem; container-type: inline-size; }
-.score { font-size: clamp(3rem, 30cqi, 9rem); line-height: 1.1; letter-spacing: -.06em; color: var(--blue); font-weight: 700; }
+button { font: inherit; cursor: pointer; }
+button:active { opacity: .75; }
+button:disabled { cursor: wait; opacity: .65; }
+.language, .copy { border: 1px solid var(--control); background: transparent; color: var(--ink); border-radius: 3px; padding: .5rem .75rem; min-height: 44px; }
+.language { font-size: .8125rem; }
+.language:hover, .copy:hover, .auth-link:hover { background: var(--tint); }
+
+/* One live program, within the original Open Programs section. */
+.card { display: grid; gap: 1.5rem; }
+.card__foot { grid-column: 1 / -1; }
+.program-id { font: .875rem/1.6 var(--mono); overflow-wrap: anywhere; margin-bottom: 1rem; }
+.baseline { min-width: 0; container-type: inline-size; }
+.score { font-size: clamp(3rem, 30cqi, 9rem); line-height: 1.1; letter-spacing: -.06em; color: var(--blue); font-weight: 600; }
 .widths { display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: .5rem; margin: 1.5rem 0; }
 .widths dt { font-size: .8rem; color: var(--muted); }
 .widths dd { margin: 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .small { font-size: .875rem; color: var(--muted); }
-.principles { display: grid; gap: 1.5rem; padding-block: 4rem; }
-.site-footer { border-top: 1px solid var(--line); padding-block: 1.5rem; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; font-size: .875rem; color: var(--muted); }
+
+/* The working page keeps its existing run, submit and status layout. */
+.container { width: min(calc(100% - 2 * var(--gutter)), var(--container)); margin-inline: auto; }
+.program-page main p { margin-bottom: 1.25rem; max-width: 65ch; }
+.program-page main h1, .program-page main h2, .program-page main h3 { line-height: 1.15; overflow-wrap: anywhere; }
+.program-page main h1, .program-page main h2 { margin-bottom: 1.25rem; }
+.eyebrow { font-size: .875rem; font-weight: 500; }
+.lead { font-size: clamp(1.15rem, 2.2vw, 1.5rem); line-height: 1.6; }
+.button { display: inline-block; background: var(--blue); color: white; padding: .85rem 1.25rem; border: 2px solid var(--blue); border-radius: 3px; text-decoration: none; font-weight: 600; min-height: 48px; }
+.button:hover { color: var(--blue); background: var(--paper); }
 .program-intro { padding-block: 2rem 3rem; }
 .breadcrumb { display: inline-block; margin-bottom: 2rem; min-height: 44px; }
-.program-intro h1 { color: var(--blue); font-size: clamp(3rem, 8vw, 6.75rem); margin-bottom: 2rem; }
+.program-intro h1 { color: var(--blue); font-size: clamp(3rem, 8vw, 6.75rem); letter-spacing: -.06em; font-weight: 600; }
 .intro-bottom { display: flex; align-items: flex-start; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
-.frontier-band { background: var(--wash); padding-block: 2.5rem; }
+.frontier-band { background: var(--tint); padding-block: 2.5rem; }
 .frontier-layout { display: grid; gap: 2rem; }
 .frontier-layout > div { min-width: 0; container-type: inline-size; }
 .frontier-score { display: block; color: var(--blue); font-size: clamp(3rem, 40cqi, 6rem); line-height: 1.2; letter-spacing: -.05em; }
 #frontier-caption { min-height: 3.6em; font-size: .875rem; }
 .frontier-layout h2 { font-size: 2rem; }
 .chapter { padding-block: 2.5rem; border-bottom: 1px solid var(--line); display: grid; gap: 1rem; }
-.chapter h2 { font-size: 1.3rem; line-height: 1.4; }
+.chapter h2 { font-size: 1.3rem; line-height: 1.4; letter-spacing: normal; }
 .chapter > div { min-width: 0; }
 .chapter:last-child { border-bottom: 0; }
-pre { overflow-x: auto; max-width: 100%; background: var(--wash); padding: 1rem; border-left: 3px solid var(--blue); font: .875rem/1.8 var(--mono); margin-block: 1.25rem; }
+pre { overflow-x: auto; max-width: 100%; background: var(--tint); padding: 1rem; border-left: 3px solid var(--blue); font: .875rem/1.8 var(--mono); margin-block: 1.25rem; }
 .copy { margin-bottom: 1.25rem; }
 .participation-status { min-height: 5rem; margin-top: 1rem; }
 .submission-list { min-height: 8rem; }
@@ -80,27 +68,15 @@ pre { overflow-x: auto; max-width: 100%; background: var(--wash); padding: 1rem;
 .submission-note { white-space: pre-wrap; }
 .notice { position: fixed; bottom: 1rem; right: 1rem; max-width: calc(100% - 2rem); background: var(--ink); color: white; padding: .5rem 1rem; }
 .notice:empty { display: none; }
-@media (min-width: 640px) {
-  mashu-header { min-height: 133px; }
-  .site-header { display: flex; flex-wrap: wrap; }
-  .header-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; max-width: 100%; }
-  .auth { flex: 0 1 300px; width: 300px; max-width: 100%; min-height: 92px; }
-  .container { width: min(calc(100% - 4rem), var(--container)); }
-  .hero-aside { margin-left: 20%; }
-  .program-layout { grid-template-columns: 1.2fr 1fr; align-items: end; gap: 3rem; }
-  .baseline { border-top: 0; padding-top: 0; }
+@media (max-width: 39.99rem) {
+  .header-actions { flex: 1 1 auto; }
+  .auth { flex: 1 1 8rem; }
+  .site-menu { margin-left: auto; }
+}
+@media (min-width: 48rem) {
+  .card { grid-template-columns: 1fr 1fr; gap: 2rem 4rem; }
   .frontier-layout { grid-template-columns: 1fr 1.5fr; gap: 3rem; }
 }
-@media (min-width: 1050px) {
-  .container { width: min(calc(100% - 8rem), var(--container)); }
-  .header-note { display: block; margin: 0; font-size: .875rem; color: var(--muted); }
-  .hero { display: grid; grid-template-columns: 1.2fr 1fr; column-gap: 5rem; padding-block: 4rem 5rem; }
-  .hero > .eyebrow { grid-column: 1 / -1; }
-  .hero-aside { margin: 3rem 0 0; align-self: center; }
-  .hero h1 { margin: 1rem 0; }
-  .program-band { padding-block: 4rem; }
-  .program-layout { grid-template-columns: 1.5fr 1fr; gap: 6rem; }
-  .principles { grid-template-columns: 1.2fr 1fr; gap: 5rem; padding-block: 5rem; }
+@media (min-width: 68rem) {
   .chapter { grid-template-columns: 1fr 2fr; gap: 4rem; padding-block: 3rem; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }

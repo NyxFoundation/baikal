@@ -75,12 +75,22 @@ test("should serve real HTML, CSS, JavaScript and SVG from generated assets", as
     ["/programs/quic-encode-rv64", "programs/quic-encode-rv64.html", "text/html"],
     ["/site.css", "site.css", "text/css"],
     ["/site.js", "site.js", "javascript"],
+    ["/landing.css", "landing.css", "text/css"],
+    ["/landing.js", "landing.js", "javascript"],
+    ["/tokens.css", "tokens.css", "text/css"],
     ["/assets/mashu-mark.svg", "assets/mashu-mark.svg", "image/svg+xml"],
   ]) {
     const response = await request(route);
     assert.equal(response.status, 200, route);
     assert.ok(response.headers.get("content-type").includes(contentType), route);
     assert.equal(await response.text(), await readFile(join(root, "design", file), "utf8"), route);
+    if (contentType !== "text/html") continue;
+    const policy = response.headers.get("content-security-policy");
+    for (const directive of ["default-src 'self'", "style-src 'self' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'"]) {
+      assert.ok(policy.includes(directive), directive);
+    }
+    assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval/);
   }
 });
 
