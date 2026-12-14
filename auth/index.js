@@ -12,20 +12,18 @@
 //
 // Secrets stay outside git: GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and
 // SESSION_SIGNING_KEY are runtime secrets (see auth/README.md). When they are
-// absent the auth endpoints answer 503 with a setup hint and the site keeps
-// browsing; nothing fails closed for public content.
+// absent, browser auth returns a visible localized error on the originating
+// page; public browsing and the API remain available.
 
 import { createAPI } from "../server/api.js";
 import { validProfile } from "../server/credentials.js";
+import { canonicalRedirect, destination, readState, returnContext } from "./navigation.js";
+export { safeNext } from "./navigation.js";
 
 const SESSION_COOKIE = "mashu_session";
 const STATE_COOKIE = "mashu_oauth_state";
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 const STATE_TTL_SECONDS = 10 * 60;
-
-// Fixed post-login destinations. A `next` outside this list falls back to /.
-// Allowing arbitrary destinations here would hand out an open redirect.
-const POST_LOGIN_REDIRECTS = ["/", "/index.html", "/programs/quic-encode-rv64", "/programs/quic-encode-rv64#submit"];
 
 const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
@@ -69,10 +67,6 @@ async function hmacKey(secret) {
   );
 }
 
-export function safeNext(next) {
-  return POST_LOGIN_REDIRECTS.includes(next) ? next : "/";
-}
-
 function cookie(options) {
   const parts = [`${options.name}=${options.value}`, "Path=/", "SameSite=Lax", "HttpOnly"];
   if (options.secure) parts.push("Secure");
@@ -91,7 +85,7 @@ function respond(status, message, lines = [], statusOverride) {
   return new Response(body, { status: statusOverride ?? status, headers });
 }
 
-function redirect(location, lines, status = 303) {
+function redirect(location, lines = [], status = 303) {
   const headers = new Headers({ location, "cache-control": "no-store" });
   for (const line of lines) headers.append("set-cookie", line);
   return new Response(null, { status, headers });
@@ -113,13 +107,6 @@ export function parseCookies(header) {
     if (name) jar.set(name, value);
   }
   return jar;
-}
-
-function missingSecrets() {
-  return respond(503, {
-    error: "auth_not_configured",
-    hint: "Register a GitHub OAuth app and set the runtime secrets GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and SESSION_SIGNING_KEY first. See auth/README.md. Browsing stays public.",
-  });
 }
 
 function cookieSecure(env, requestUrl) {
@@ -182,6 +169,61 @@ export async function readSession(env, cookieValue, atSeconds) {
   return payload;
 }
 
+async function startLogin(url, env, secure) {
+  const { next, lang } = returnContext(url.searchParams);
+  if (!configured(env)) return redirect(destination(next, lang, "unavailable"));
+  const state = `${randomToken()}.${lang}.${next}`;
+  const authorize = new URL(GITHUB_AUTHORIZE_URL);
+  authorize.searchParams.set("client_id", env.GITHUB_CLIENT_ID);
+  authorize.searchParams.set("redirect_uri", `${url.origin}/auth/callback`);
+  authorize.searchParams.set("state", state);
+  return redirect(authorize.toString(), [
+    cookie({ name: STATE_COOKIE, value: state, maxAge: STATE_TTL_SECONDS, secure }),
+  ]);
+}
+
+async function providerProfile(url, env, code, fetchImpl) {
+  let tokenResponse;
+  try {
+    tokenResponse = await fetchImpl(GITHUB_TOKEN_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+      body: new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET,
+        code, redirect_uri: `${url.origin}/auth/callback` }).toString(),
+    });
+  } catch { return { error: "network" }; }
+  const token = tokenResponse.ok ? await tokenResponse.json().catch(() => null) : null;
+  if (typeof token?.access_token !== "string" || !token.access_token) return { error: "exchange" };
+  let response;
+  try {
+    response = await fetchImpl(GITHUB_USER_URL, { headers: { authorization: `Bearer ${token.access_token}`,
+      accept: "application/vnd.github+json", "user-agent": "mashu-participation-login" } });
+  } catch { return { error: "network" }; }
+  const profile = response.ok ? await response.json().catch(() => null) : null;
+  return validProfile(profile) ? { profile } : { error: "profile" };
+}
+
+async function finishLogin(request, url, env, secure, fetchImpl) {
+  const cookieState = parseCookies(request.headers.get("cookie")).get(STATE_COOKIE);
+  const context = readState(cookieState);
+  const { next, lang } = context ?? { next: "/", lang: "en" };
+  const dropState = expireCookie(STATE_COOKIE, secure);
+  const failure = error => redirect(destination(next, lang, error), [dropState]);
+  if (!configured(env)) return failure("unavailable");
+  // Only the browser-held state selects the return path and language, including
+  // denial/failure paths. Callback query parameters cannot override either.
+  if (!context || url.searchParams.getAll("state").length !== 1 || cookieState !== url.searchParams.get("state")) return failure("state");
+  if (url.searchParams.has("error")) return failure(url.searchParams.get("error") === "access_denied" ? "denied" : "provider");
+  const code = url.searchParams.get("code");
+  if (!code || url.searchParams.getAll("code").length !== 1) return failure("request");
+  const result = await providerProfile(url, env, code, fetchImpl);
+  if (result.error) return failure(result.error);
+  const session = await createSession(env, result.profile, nowSeconds());
+  return redirect(destination(next, lang), [
+    cookie({ name: SESSION_COOKIE, value: session, maxAge: SESSION_TTL_SECONDS, secure }), dropState,
+  ]);
+}
+
 /** Deterministic OAuth client; tests inject `fetchImpl` to stand in for GitHub. */
 export function createAuthApp({ fetchImpl = globalThis.fetch } = {}) {
   const api = createAPI({ fetchImpl });
@@ -189,109 +231,14 @@ export function createAuthApp({ fetchImpl = globalThis.fetch } = {}) {
     const url = new URL(request.url);
     const path = url.pathname;
     const secure = cookieSecure(env, request.url);
-
-    if (path === "/program.html") return redirect("/programs/quic-encode-rv64", [], 308);
+    const canonical = canonicalRedirect(url);
+    if (canonical) return redirect(canonical.location, [], canonical.status);
     if (path.startsWith("/api/") && path !== "/api/whoami") return api(request, env);
-
-    if (path === "/login" || path === "/login/") {
-      if (!configured(env)) return missingSecrets();
-      const next = safeNext(url.searchParams.get("next") ?? "");
-      const stateValue = `${randomToken()}.${next}`;
-      const authorizeUrl = new URL(GITHUB_AUTHORIZE_URL);
-      authorizeUrl.searchParams.set("client_id", env.GITHUB_CLIENT_ID);
-      authorizeUrl.searchParams.set("redirect_uri", `${url.origin}/auth/callback`);
-      authorizeUrl.searchParams.set("state", stateValue);
-      return redirect(authorizeUrl.toString(), [
-        cookie({ name: STATE_COOKIE, value: stateValue, maxAge: STATE_TTL_SECONDS, secure }),
-      ]);
-    }
-
-    if (path === "/auth/callback") {
-      if (!configured(env)) return missingSecrets();
-      const jar = parseCookies(request.headers.get("cookie"));
-      const dropState = expireCookie(STATE_COOKIE, secure);
-      const keep = (status, message, extraLines = []) =>
-        respond(status, message, [dropState, ...extraLines]);
-
-      const queryError = url.searchParams.get("error");
-      // GitHub reports the user's denial on the callback itself; never echo
-      // provider error strings back into a redirect.
-      if (queryError) {
-        const target = queryError === "access_denied" ? "/" : "/?auth_error=provider";
-        return redirect(target, [dropState]);
-      }
-      const code = url.searchParams.get("code");
-      const state = url.searchParams.get("state");
-      if (!code || !state) return keep(400, { error: "auth_invalid_request" });
-      const cookieState = jar.get(STATE_COOKIE);
-      // CSRF check: the browser-held state cookie must match the value GitHub
-      // echoes back; a mismatch means the login flow was tampered with.
-      if (!cookieState || cookieState !== state) {
-        return keep(403, { error: "auth_state_mismatch" });
-      }
-      const dot = state.indexOf(".");
-      const next = safeNext(dot === -1 ? "" : state.slice(dot + 1));
-      const redirectUrl = `${url.origin}/auth/callback`;
-
-      let tokenResponse;
-      try {
-        tokenResponse = await fetchImpl(GITHUB_TOKEN_URL, {
-          method: "POST",
-          headers: {
-            "content-type": "application/x-www-form-urlencoded",
-            accept: "application/json",
-          },
-          body: new URLSearchParams({
-            client_id: env.GITHUB_CLIENT_ID,
-            client_secret: env.GITHUB_CLIENT_SECRET,
-            code,
-            redirect_uri: redirectUrl,
-          }).toString(),
-        });
-      } catch {
-        return keep(502, { error: "auth_unreachable" });
-      }
-      if (!tokenResponse.ok) {
-        return keep(502, { error: "auth_token_exchange_failed" });
-      }
-      const tokenBody = await tokenResponse.json().catch(() => null);
-      const accessToken = tokenBody && tokenBody.access_token;
-      if (typeof accessToken !== "string" || !accessToken) {
-        return keep(502, { error: "auth_token_exchange_failed" });
-      }
-
-      let profileResponse;
-      try {
-        profileResponse = await fetchImpl(GITHUB_USER_URL, {
-          headers: {
-            authorization: `Bearer ${accessToken}`,
-            accept: "application/vnd.github+json",
-            "user-agent": "mashu-participation-login",
-          },
-        });
-      } catch {
-        return keep(502, { error: "auth_unreachable" });
-      }
-      if (!profileResponse.ok) {
-        return keep(502, { error: "auth_profile_unavailable" });
-      }
-      const profile = await profileResponse.json().catch(() => null);
-      if (!validProfile(profile)) {
-        return keep(502, { error: "auth_profile_unavailable" });
-      }
-
-      const session = await createSession(env, profile, nowSeconds());
-      const sessionCookie = cookie({
-        name: SESSION_COOKIE,
-        value: session,
-        maxAge: SESSION_TTL_SECONDS,
-        secure,
-      });
-      return redirect(next, [sessionCookie, dropState]);
-    }
-
+    if (path === "/login" || path === "/login/") return startLogin(url, env, secure);
+    if (path === "/auth/callback") return finishLogin(request, url, env, secure, fetchImpl);
     if (path === "/logout") {
-      return redirect("/", [expireCookie(SESSION_COOKIE, secure)]);
+      const { next, lang } = returnContext(url.searchParams);
+      return redirect(destination(next, lang), [expireCookie(SESSION_COOKIE, secure)]);
     }
 
     if (path === "/api/whoami") {

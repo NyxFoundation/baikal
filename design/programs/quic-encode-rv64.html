@@ -4,18 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>QUIC varint encoder · Mashu</title>
+  <title>Mashu</title>
+  <script src="/language.js"></script>
   <meta name="description" content="QUIC varint encoderのRV64動的命令数を、固定されたLean証明契約のもとで改善する公開プログラム。">
   <link rel="canonical" href="https://mashu.shoukitsuda.workers.dev/programs/quic-encode-rv64">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" />
   <link rel="icon" href="/assets/mashu-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/site.css">
+  <script src="/landing.js" defer></script>
   <script type="module" src="/site.js"></script>
 </head>
-<body>
-  <a class="skip" href="#main">本文へ / Skip to content</a>
-  <mashu-header></mashu-header>
-  <noscript><header><a href="/">Mashu</a> · <a href="/login?next=/programs/quic-encode-rv64">Sign in</a></header></noscript>
-  <main id="main">
+<body id="top" class="program-page">
+  <a class="skip-link" href="#main">本文へ / Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Mashu home">
+      <svg width="23" height="23" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <path d="M2 5h18M4 11h14M7 17h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+      </svg>
+      <span>Mashu</span>
+    </a>
+    <p class="header-note" lang="en">An open frontier for human knowledge</p>
+    <div class="header-actions">
+      <a class="header-link" href="/#programs">Open Programs</a>
+      <button class="language" aria-label="Switch language / 表示言語を変更">English</button>
+      <div class="auth" id="auth" aria-live="polite"><a class="auth-link" href="/login?next=/programs/quic-encode-rv64%23submit&amp;lang=ja">Sign in</a></div>
+      <details class="site-menu">
+        <summary>Menu <span class="menu-sign" aria-hidden="true"></span></summary>
+        <nav class="menu-panel" lang="en" aria-label="Mashu sections">
+          <a href="/#programs"><span>01</span>Open Programs</a>
+          <a href="/#frontier"><span>02</span>How it works</a>
+          <a href="/#quickstart"><span>03</span>Get involved</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+  <div class="auth-alert" id="auth-alert" role="alert"></div>
+  <main id="main" tabindex="-1">
     <section class="container program-intro">
       <a class="breadcrumb" href="/" data-en="Mashu / Open program">Mashu / 公開プログラム</a>
       <p class="eyebrow">quic-encode-rv64</p>
@@ -71,7 +97,11 @@ mashu status SUBMISSION_ID</code></pre>
       </section>
     </div>
   </main>
-  <mashu-footer></mashu-footer>
+  <footer class="site-footer" lang="en">
+    <div class="footer-top"><span>Open questions. Shared progress.</span><a href="#top">Back to top <span aria-hidden="true">↑</span></a></div>
+    <p class="footer-wordmark" aria-hidden="true">Mashu</p>
+    <div class="footer-bottom"><p>Verified progress, accumulated.</p><a href="https://nyx.foundation/en/">Nyx Foundation ↗</a><span>Beta · first live program</span></div>
+  </footer>
   <div id="notice" class="notice" role="status" aria-live="polite"></div>
 </body>
 </html>

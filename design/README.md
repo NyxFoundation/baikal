@@ -3,9 +3,13 @@
 公開ページは `/` と `/programs/quic-encode-rv64`。唯一の実プログラムを表示する。
 旧 `/program.html` はWorkerが308で新URLへ転送する。
 
-`site.js` の共通header/footer・認証状態・JA/EN切替と、`tokens.css` / `site.css` を共有する。
-青と白、大きな左寄せ見出し、基準446の編集的な構成を維持する。
-ENERGY 3 / RHYTHM 2 / MOTION 1。画像は既存Mashuマークのみ。
+ホームは `00c87ca7b20c3a8e019c56171794669c3b223bd9` のブランドを基準にする。
+「Accelerate science.」、汎用の研究・参加案内、青と白、Schibsted Grotesk、点群キャンバス、セクションの余白とフッターを保持する。
+旧8件の架空プログラムは復元せず、最初の実プログラム1件と検証済み基準446を掲載する。
+`landing.css` / `landing.js` が元の構成と動きを、`tokens.css` が両ページの共通色・書体を持つ。
+両ページのheader/footerを揃え、`site.js` が認証と提出状態、詳細ページのJA/EN切替を担当する。
+`site.css` は認証・実プログラム紹介・詳細ページの追加スタイル。
+ENERGY 3 / RHYTHM 3 / MOTION 2。点群はreduced motion・画面外・非表示タブで停止する。
 フォームや提出状況は静かな組版にし、モデルの命令数と実機性能を混同しない。
 
 `npm run build && npm run preview` は実Workerと静的アセットをローカルで配信する。

@@ -32,22 +32,20 @@ function sessionFrom(response) {
   return lines.find((line) => line.startsWith("mashu_session="));
 }
 
-test("auth endpoints answer 503 with a setup hint while secrets are missing and assets still serve", async () => {
+test("should return a visible error while secrets are missing and assets still serve", async () => {
   const app = createAuthApp({});
   const env = {};
   for (const path of ["/login", "/auth/callback?code=a&state=b"]) {
     const response = await app(siteRequest(path), env, {});
-    assert.equal(response.status, 503);
-    const body = await response.json();
-    assert.equal(body.error, "auth_not_configured");
-    assert.match(body.hint, /auth\/README\.md/);
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), "/?lang=en&auth_error=unavailable");
   }
   // Browsing stays public: unknown routes fall through to the ASSETS binding.
   let assetsServed = 0;
   const envWithAssets = { ASSETS: { fetch: async (request) => (assetsServed++, new Response("asset:" + new URL(request.url).pathname)) } };
-  const page = await app(siteRequest("/index.html"), envWithAssets, {});
+  const page = await app(siteRequest("/"), envWithAssets, {});
   assert.equal(assetsServed, 1);
-  assert.equal(await page.text(), "asset:/index.html");
+  assert.equal(await page.text(), "asset:/");
 });
 
 test("login redirects to the GitHub authorize page with a state cookie and the fixed callback URL", async () => {
@@ -80,7 +78,7 @@ test("login keeps only allowlisted next targets and falls back to / otherwise", 
     const response = await app(siteRequest(`/login?next=${encodeURIComponent(next)}`), ENV_WITH_SECRET, {});
     const state = new URL(response.headers.get("location")).searchParams.get("state");
     const dot = state.indexOf(".");
-    const carried = state.slice(dot + 1);
+    const carried = state.slice(state.indexOf(".", dot + 1) + 1);
     assert.equal(carried, stored, `next=${next} is ${stored === "" ? "not stored" : "stored"}`);
     assert.equal(safeNext(carried), finalTarget);
   }
@@ -104,7 +102,7 @@ test("the full happy path exchanges the code server-side, sets a signed session 
     {},
   );
   assert.equal(callback.status, 303);
-  assert.equal(callback.headers.get("location"), "/programs/quic-encode-rv64");
+  assert.equal(callback.headers.get("location"), "/programs/quic-encode-rv64?lang=ja");
 
   const sessionCookie = sessionFrom(callback);
   assert.ok(sessionCookie, "a session cookie is set");
@@ -165,30 +163,29 @@ test("denied consent returns to / without a session and without echoing provider
   const app = createAuthApp({ fetchImpl: mock });
   const denial = await app(siteRequest("/auth/callback?error=access_denied&error_description=User%20cancelled"), ENV_WITH_SECRET, {});
   assert.equal(denial.status, 303);
-  assert.equal(denial.headers.get("location"), "/");
+  assert.equal(denial.headers.get("location"), "/?lang=en&auth_error=state");
   assert.equal(getSetCookie(denial).filter((l) => l.startsWith("mashu_session=")).length, 0);
   assert.ok(!denial.headers.get("location").includes("cancelled"), "provider strings are not echoed");
   const other = await app(siteRequest("/auth/callback?error=redirect_uri_mismatch"), ENV_WITH_SECRET, {});
-  assert.equal(other.headers.get("location"), "/?auth_error=provider");
+  assert.equal(other.headers.get("location"), "/?lang=en&auth_error=state");
 });
 
 test("a missing, stale or forged state is rejected before any token exchange", async () => {
   const mock = createMockGitHub({ clientId: "cid-123", clientSecret: "csecret-456" });
   const app = createAuthApp({ fetchImpl: mock });
   const noState = await app(siteRequest("/auth/callback?code=mock-code-ok"), ENV_WITH_SECRET, {});
-  assert.equal(noState.status, 400);
+  assert.equal(noState.status, 303);
   assert.equal(getSetCookie(noState).filter((l) => l.startsWith("mashu_session=")).length, 0);
 
   const forged = await app(
     siteRequest("/auth/callback?code=mock-code-ok&state=forged./", {
-      headers: { cookie: `mashu_oauth_state=${randomToken()}./` },
+      headers: { cookie: `mashu_oauth_state=${randomToken()}.en./` },
     }),
     ENV_WITH_SECRET,
     {},
   );
-  assert.equal(forged.status, 403);
-  const body = await forged.json();
-  assert.equal(body.error, "auth_state_mismatch");
+  assert.equal(forged.status, 303);
+  assert.equal(forged.headers.get("location"), "/?lang=en&auth_error=state");
   assert.equal(mock.issuedTokens.size, 0, "no token was exchanged without a matching state");
 
   const missingCookieState = await app(
@@ -196,12 +193,12 @@ test("a missing, stale or forged state is rejected before any token exchange", a
     ENV_WITH_SECRET,
     {},
   );
-  assert.equal(missingCookieState.status, 403);
+  assert.equal(missingCookieState.status, 303);
 });
 
-test("provider failures surface as fixed 502 errors without a session", async () => {
+test("should return fixed visible provider errors without a session", async () => {
   const app = createAuthApp({ fetchImpl: createMockGitHub({ clientId: "cid-123", clientSecret: "csecret-456", failToken: true }) });
-  const state = `${randomToken()}./`;
+  const state = `${randomToken()}.en./`;
   const tokenFailure = await app(
     siteRequest("/auth/callback?code=mock-code-ok&state=" + encodeURIComponent(state), {
       headers: { cookie: `mashu_oauth_state=${state}` },
@@ -209,12 +206,12 @@ test("provider failures surface as fixed 502 errors without a session", async ()
     ENV_WITH_SECRET,
     {},
   );
-  assert.equal(tokenFailure.status, 502);
-  assert.equal((await tokenFailure.json()).error, "auth_token_exchange_failed");
+  assert.equal(tokenFailure.status, 303);
+  assert.equal(tokenFailure.headers.get("location"), "/?lang=en&auth_error=exchange");
   assert.equal(getSetCookie(tokenFailure).filter((l) => l.startsWith("mashu_session=")).length, 0);
 
   const appProfileFail = createAuthApp({ fetchImpl: createMockGitHub({ clientId: "cid-123", clientSecret: "csecret-456", failProfile: true }) });
-  const state2 = `${randomToken()}./`;
+  const state2 = `${randomToken()}.en./`;
   const profileFailure = await appProfileFail(
     siteRequest("/auth/callback?code=mock-code-ok&state=" + encodeURIComponent(state2), {
       headers: { cookie: `mashu_oauth_state=${state2}` },
@@ -222,11 +219,11 @@ test("provider failures surface as fixed 502 errors without a session", async ()
     ENV_WITH_SECRET,
     {},
   );
-  assert.equal(profileFailure.status, 502);
-  assert.equal((await profileFailure.json()).error, "auth_profile_unavailable");
+  assert.equal(profileFailure.status, 303);
+  assert.equal(profileFailure.headers.get("location"), "/?lang=en&auth_error=profile");
 
   const appNet = createAuthApp({ fetchImpl: async () => { throw new TypeError("network down"); } });
-  const state3 = `${randomToken()}./`;
+  const state3 = `${randomToken()}.en./`;
   const networkFailure = await appNet(
     siteRequest("/auth/callback?code=mock-code-ok&state=" + encodeURIComponent(state3), {
       headers: { cookie: `mashu_oauth_state=${state3}` },
@@ -234,15 +231,15 @@ test("provider failures surface as fixed 502 errors without a session", async ()
     ENV_WITH_SECRET,
     {},
   );
-  assert.equal(networkFailure.status, 502);
-  assert.equal((await networkFailure.json()).error, "auth_unreachable");
+  assert.equal(networkFailure.status, 303);
+  assert.equal(networkFailure.headers.get("location"), "/?lang=en&auth_error=network");
 });
 
 test("a wrong client secret never gets a token from the provider", async () => {
   const mock = createMockGitHub({ clientId: "cid-123", clientSecret: "csecret-456" });
   const app = createAuthApp({ fetchImpl: mock });
   const env = { GITHUB_CLIENT_ID: "cid-123", GITHUB_CLIENT_SECRET: "wrong-secret", SESSION_SIGNING_KEY: SECRET };
-  const state = `${randomToken()}./`;
+  const state = `${randomToken()}.en./`;
   const response = await app(
     siteRequest("/auth/callback?code=mock-code-ok&state=" + encodeURIComponent(state), {
       headers: { cookie: `mashu_oauth_state=${state}` },
@@ -250,7 +247,8 @@ test("a wrong client secret never gets a token from the provider", async () => {
     env,
     {},
   );
-  assert.equal(response.status, 502);
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("location"), "/?lang=en&auth_error=exchange");
   assert.equal(mock.issuedTokens.size, 0);
 });
 
@@ -269,7 +267,7 @@ test("logout clears the session cookie and whoami then rejects", async () => {
   const sessionCookie = sessionFrom(callback).split(";")[0];
   const logout = await app(siteRequest("/logout", { headers: { cookie: sessionCookie } }), ENV_WITH_SECRET, {});
   assert.equal(logout.status, 303);
-  assert.equal(logout.headers.get("location"), "/");
+  assert.equal(logout.headers.get("location"), "/?lang=en");
   const cleared = getSetCookie(logout).find((l) => l.startsWith("mashu_session="));
   assert.match(cleared, /Max-Age=0/);
   const after = await app(siteRequest("/api/whoami", { headers: { cookie: cleared } }), ENV_WITH_SECRET, {});
@@ -285,3 +283,5 @@ test("cookie parsing is strict about malformed input", () => {
   assert.equal(jar.get("empty"), "");
   assert.equal(parseCookies(undefined).size, 0);
 });
+
+import "./language.test.mjs";

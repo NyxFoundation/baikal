@@ -1,13 +1,14 @@
 :root {
   color-scheme: light;
-  --paper: #fff;
-  --blue: #123ddb;
-  --ink: #14204a;
-  --muted: #4d5873;
-  --wash: #edf2ff;
-  --line: #c7cde0;
+  --paper: #fafaf8;
+  --blue: #1531f5;
+  --ink: #172443;
+  --muted: #555e73;
+  --line: #cdd1df;
+  --tint: #edf0ff;
+  --font: "Schibsted Grotesk", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
   --control: #657297;
-  --font: "Schibsted Grotesk", "Noto Sans JP", system-ui, sans-serif;
-  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --container: 1200px;
+  --gutter: clamp(1.25rem, 4vw, 4.5rem);
 }
