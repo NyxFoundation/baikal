@@ -20,7 +20,7 @@ test("should retain the Worker identity, runtime and assets routing after buildi
   assert.equal(config.name, "mashu");
   assert.equal(config.compatibilityDate, "2026-11-10");
   assert.deepEqual(config.assets, {
-    runWorkerFirst: ["/api/*", "/program.html", "/programs/quic-encode-rv64"],
+    runWorkerFirst: ["/api/*", "/program.html", "/index.html", "/index", "/index/", "/programs/quic-encode-rv64", "/programs/quic-encode-rv64.html", "/programs/quic-encode-rv64/"],
     htmlHandling: "auto-trailing-slash",
     notFoundHandling: "none",
   });
@@ -52,5 +52,16 @@ test("should exclude local credentials and source files from public assets", asy
   const paths = await readdir(assets, { recursive: true });
   for (const path of paths) {
     assert.doesNotMatch(path, /(^|\/)(\.env[^/]*|\.dev\.vars[^/]*|node_modules|auth|\.git)(\/|$)/);
+  }
+});
+
+test("should package only Mashu titles in every served HTML page", async () => {
+  const assets = new URL("assets/", worker);
+  const pages = (await readdir(assets, { recursive: true })).filter(path => path.endsWith(".html"));
+  assert.deepEqual(pages.sort(), ["index.html", "programs/quic-encode-rv64.html"]);
+  for (const path of pages) {
+    const html = await readFile(new URL(path, assets), "utf8");
+    assert.deepEqual(html.match(/<title>.*?<\/title>/g), ["<title>Mashu</title>"]);
+    assert.ok(html.indexOf('src="/language.js"') < html.indexOf("<body"));
   }
 });

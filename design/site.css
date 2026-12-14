@@ -1,5 +1,8 @@
 @import url('/landing.css');
 
+/* Apply the selected language before exposing translated content. */
+[data-language-pending] body { visibility: hidden; }
+
 /* Let the original typography reflow at 200% on very narrow screens. */
 .section-pad, .site-footer { overflow-wrap: anywhere; }
 .site-footer { container-type: inline-size; }

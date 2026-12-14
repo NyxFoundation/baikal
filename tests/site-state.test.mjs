@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
+const languageSource = await readFile(new URL("../design/language.js", import.meta.url), "utf8");
 const source = await readFile(new URL("../design/site.js", import.meta.url), "utf8");
 class Element {
   children = [];
@@ -27,10 +28,12 @@ async function page({ auth = "out", state = "empty", enabled = true, available =
     return Response.json(state === "empty" ? [] : [{ id: "00000000-0000-4000-8000-000000000001", status: state,
       login: "researcher", score: state === "accepted" ? 446 : null, note: "<img src=x onerror=alert(1)>", model: "human", harness: "manual" }]);
   };
-  const context = { URL, AbortSignal, location, fetch,
+  const context = { URL, URLSearchParams, AbortSignal, location, fetch,
     history: { state: null, replaceState: (_state, _title, url) => { location.href = new URL(url, location); } },
-    document: { documentElement: { lang: "en" }, createElement: () => new Element(),
-      querySelector: selector => elements.get(selector), querySelectorAll: () => [] } };
+    document: { documentElement: { lang: "en", setAttribute() {}, removeAttribute() {} }, createElement: () => new Element(),
+      addEventListener() {}, querySelector: selector => elements.get(selector), querySelectorAll: () => [] } };
+  context.window = context;
+  runInNewContext(languageSource, context);
   runInNewContext(source, context);
   await new Promise(resolve => setImmediate(resolve));
   return { elements, location, context };
@@ -43,7 +46,7 @@ test("should show the pending identity state while authentication is loading", a
 test("should retain sign-in and the program return URL when signed out", async () => {
   const { elements } = await page();
   assert.equal(elements.get("#auth").text, "Sign in");
-  assert.equal(elements.get("#auth").children[0].href, "/login?next=%2Fprograms%2Fquic-encode-rv64%23submit");
+  assert.equal(elements.get("#auth").children[0].href, "/login?next=%2Fprograms%2Fquic-encode-rv64%23submit&lang=en");
   assert.match(elements.get("#submissions").text, /No submissions yet/);
 });
 test("should display an avatar, complete login and logout when signed in", async () => {
@@ -51,14 +54,14 @@ test("should display an avatar, complete login and logout when signed in", async
   const auth = elements.get("#auth");
   assert.equal(auth.children[0].src, "https://avatars.githubusercontent.com/u/1?s=56");
   assert.match(auth.text, new RegExp(`@${"a".repeat(39)} Log out`));
-  assert.equal(auth.children[2].href, "/logout");
+  assert.equal(auth.children[2].href, "/logout?next=%2Fprograms%2Fquic-encode-rv64&lang=en");
   assert.match(elements.get("#participation-status").text, /mashu login/);
 });
 test("should retain visible OAuth errors and retry while removing only auth_error", async () => {
   const { elements, location } = await page({ error: true, auth: "error" });
   assert.match(elements.get("#auth-alert").text, /Sign-in failed/);
   assert.match(elements.get("#auth").text, /Retry/);
-  assert.equal(location.search, "?keep=1");
+  assert.equal(location.search, "?keep=1&lang=en");
   assert.equal(location.hash, "#submit");
 });
 for (const [state, message] of [["queued", "Waiting for verification"], ["running", "Independent verification is running"],

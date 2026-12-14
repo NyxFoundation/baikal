@@ -1,4 +1,4 @@
-const programPath = "/programs/quic-encode-rv64";
+window.MashuLanguage.apply();
 const tr = (ja, en) => document.documentElement.lang === "en" ? en : ja;
 const node = (tag, text, className = "") => {
   const element = document.createElement(tag);
@@ -7,7 +7,7 @@ const node = (tag, text, className = "") => {
   return element;
 };
 const link = (text, href, className = "") => Object.assign(node("a", text, className), { href });
-const signInURL = () => `/login?next=${encodeURIComponent(location.pathname === programPath ? `${programPath}#submit` : "/")}`;
+const signInURL = () => window.MashuLanguage.authURL("login");
 const authErrorURL = new URL(location.href);
 const authError = authErrorURL.searchParams.has("auth_error");
 if (authError) {
@@ -18,20 +18,14 @@ let identity = { state: "loading" };
 let program = null;
 
 document.querySelector(".language")?.addEventListener("click", () =>
-  setLanguage(document.documentElement.lang === "en" ? "ja" : "en"));
-renderAuthError();
-
-function setLanguage(language) {
-  document.documentElement.lang = language;
-  for (const element of document.querySelectorAll("[data-en]")) {
-    if (!element.dataset.ja) element.dataset.ja = element.textContent;
-    element.textContent = language === "en" ? element.dataset.en : element.dataset.ja;
-  }
-  document.querySelector(".language").textContent = language === "en" ? "日本語" : "English";
+  window.MashuLanguage.set(document.documentElement.lang === "en" ? "ja" : "en"));
+document.addEventListener("mashu:language", () => {
   renderIdentity();
   renderAuthError();
   if (document.querySelector("#submissions")) refresh();
-}
+});
+renderAuthError();
+
 function renderAuthError() {
   if (!authError) return;
   const alert = document.querySelector("#auth-alert");
@@ -45,7 +39,7 @@ function renderIdentity() {
   else if (identity.state === "signed-in") {
     const avatar = Object.assign(document.createElement("img"), { src: `https://avatars.githubusercontent.com/u/${identity.profile.id}?s=56`, alt: "", width: 28, height: 28 });
     const login = node("span", `@${identity.profile.login}`, "auth-login");
-    auth.replaceChildren(avatar, login, link(tr("ログアウト", "Log out"), "/logout", "auth-link"));
+    auth.replaceChildren(avatar, login, link(tr("ログアウト", "Log out"), window.MashuLanguage.authURL("logout"), "auth-link"));
   } else {
     auth.replaceChildren(link("Sign in", signInURL(), "auth-link"));
     if (identity.state === "error") {

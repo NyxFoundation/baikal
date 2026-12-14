@@ -29,5 +29,14 @@ test("should keep the platform brand and one live program when visitors browse h
 test("should permanently redirect the old detail URL", async () => {
   const response = await createAuthApp()(new Request("https://site.test/program.html"), {});
   assert.equal(response.status, 308);
-  assert.equal(response.headers.get("location"), "/programs/quic-encode-rv64");
+  assert.equal(response.headers.get("location"), "/programs/quic-encode-rv64?lang=ja");
 });
+
+test("should use exactly Mashu as every served HTML title", async () => {
+  for (const file of ["index.html", "programs/quic-encode-rv64.html"]) {
+    const html = await readFile(new URL(`../design/${file}`, import.meta.url), "utf8");
+    assert.deepEqual(html.match(/<title>.*?<\/title>/g), ["<title>Mashu</title>"]);
+  }
+});
+import "./language-bootstrap.test.mjs";
+import "./language-api.test.mjs";

@@ -50,7 +50,7 @@ npm run test:preview
 `npm test` はmock-provider認証、D1状態遷移、tar検査、固定metric、サイトのbehaviorテスト。
 `test:build` は Build Output の Worker 名・互換性日付・アセット設定・実ファイルを確認する。
 `test:preview` は生成済み Worker とアセットをローカル workerd で配信し、HTML/CSS/JS/SVG、
-HTML のリダイレクト、404、認証未設定時の応答を HTTP 経由で確認する。
+HTML のリダイレクト、404、認証未設定時に言語を維持する戻り先を HTTP 経由で確認する。
 テスト用ディレクトリにはローカルの `.env`・`.dev.vars` や認証プロファイルをコピーしない。
 GitHub OAuth の成功・失敗経路は mock-provider テストが担当し、実 GitHub の認可は行わない。
 
@@ -81,7 +81,8 @@ Vite の `publicDir: "design"` で解決した。Worker ソースと OAuth の�
 
 ## CI authentication and release
 
-直接提出の追加後は、`/api/*`、旧 `/program.html`、新プログラムURLをWorker優先にする。
+`/api/*`、旧 `/program.html`、`/index.html`・`/index`・`/index/`、新プログラムURLとその `.html`・末尾slash表記をWorker優先にする。
+HTMLの正規化redirectは `lang=ja|en` だけを引き継ぎ、他のqueryを転送しない。
 `program.html` は308で `/programs/quic-encode-rv64` へ転送する。
 `nodejs_compat` はtar-streamの標準streamを使うために有効化する。
 `MASHU_D1_ID` が設定されたbuildだけDB bindingを有効にする。

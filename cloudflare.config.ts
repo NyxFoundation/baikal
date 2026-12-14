@@ -10,7 +10,7 @@ export default defineConfig({
 		compatibilityFlags: ["nodejs_compat"],
 		entrypoint: "auth/index.js",
 		assets: {
-			runWorkerFirst: ["/api/*", "/program.html", "/programs/quic-encode-rv64"],
+			runWorkerFirst: ["/api/*", "/program.html", "/index.html", "/index", "/index/", "/programs/quic-encode-rv64", "/programs/quic-encode-rv64.html", "/programs/quic-encode-rv64/"],
 			htmlHandling: "auto-trailing-slash",
 			notFoundHandling: "none",
 		},

@@ -15,6 +15,7 @@ function recordLayout(label) {
   return result;
 }
 for (const [auth, state] of [["out", "queued"], ["in", "running"], ["in", "accepted"], ["error", "rejected"]]) {
+  evaluate("(localStorage.clear(), true)");
   call("goto", "--url", `${origin}/__test/scenario?auth=${auth}&state=${state}`);
   call("wait", "--text", state);
   for (const width of [320, 768, 1440]) {
@@ -28,10 +29,12 @@ for (const [auth, state] of [["out", "queued"], ["in", "running"], ["in", "accep
   recordLayout(`${state}-320-zoom2`);
   evaluate("(document.documentElement.style.zoom='1')");
 }
-call("goto", "--url", `${origin}/__test/scenario?auth=loading&state=empty`);
+evaluate("(localStorage.clear(), true)");
+  call("goto", "--url", `${origin}/__test/scenario?auth=loading&state=empty`);
 assert.match(evaluate("document.querySelector('#auth').innerText"), /確認中/);
 screenshot("auth-loading");
-call("goto", "--url", `${origin}/__test/scenario?auth=out&state=empty`);
+evaluate("(localStorage.clear(), true)");
+  call("goto", "--url", `${origin}/__test/scenario?auth=out&state=empty`);
 assert.match(evaluate("document.querySelector('#submissions').innerText"), /提出はまだありません/);
 
 // Inject only local test responses to exercise unavailable and not-open UI.
@@ -46,14 +49,14 @@ call("click", "--selector", "#refresh");
 assert.match(evaluate("document.querySelector('#submissions').innerText"), /状態を取得できません/);
 screenshot("submissions-unavailable");
 
-call("goto", "--url", `${origin}${detail}`);
+call("goto", "--url", `${origin}${detail}?lang=ja`);
 evaluate("(document.cookie='mashu_test=; Max-Age=0; Path=/', true)");
 call("reload");
 call("click", "--selector", "#auth a");
 assert.match(evaluate("document.querySelector('#auth').innerText"), /@mashu-participant/);
-call("click", "--selector", "#auth a[href='/logout']");
+call("click", "--selector", "#auth a[href^='/logout?']");
 assert.equal(evaluate("document.querySelector('#auth').innerText"), "Sign in");
-call("goto", "--url", `${origin}${detail}`);
+call("goto", "--url", `${origin}${detail}?lang=ja`);
 for (const target of ["run-commands", "submit-commands"]) {
   call("click", "--selector", `[data-copy='${target}']`);
   assert.match(evaluate("document.querySelector('#notice').textContent"), /コピーしました|コピーできません/);
