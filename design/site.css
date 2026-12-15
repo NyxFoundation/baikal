@@ -8,6 +8,13 @@
 .site-footer { container-type: inline-size; }
 .footer-wordmark { font-size: clamp(1.5rem, min(27vw, 32cqi), 32rem); }
 
+/* Longer public questions use the same editorial grid with natural wrapping. */
+.hero h1 { font-size: clamp(2rem, 5.4vw, 5.5rem); line-height: 1.12; letter-spacing: -.045em; text-wrap: balance; }
+.hero h1:lang(ja) { font-size: clamp(2rem, 4.6vw, 4.75rem); }
+.hero-description { max-width: 55ch; margin-top: 1.5rem; }
+:lang(ja) :is(.hero h1, .section-pad h2, .outcome-name) { letter-spacing: normal; line-height: 1.4; }
+.menu-panel a span:not(:first-child) { font: inherit; }
+
 /* Add participation controls to the original Mashu header. */
 .header-actions { flex-wrap: wrap; justify-content: flex-end; gap: .5rem 1rem; min-width: 0; max-width: 100%; }
 .auth { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; max-width: min(100%, 22rem); }

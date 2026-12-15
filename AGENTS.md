@@ -2,7 +2,8 @@
 
 ## What this repo is
 
-- Concept-stage design doc for **Mashu**: a research platform whose verification is restricted to machine-decidable procedures (proofs, certificates, model checking, executable checkers). Empirical validation is explicitly out of scope ("管轄外").
+- **Mashu** is a public verification platform and a media product. Verification is restricted to machine-decidable procedures (proofs, certificates, model checking, executable checkers). Empirical validation is explicitly out of scope ("管轄外").
+- Explain important research questions, evidence, verification status, and unresolved issues to general readers. Keep rigorous source/proof links and clear routes to follow or join the research on the same page; never invent updates, evidence, or programs.
 - Tracked content includes the Japanese design doc, static website under `design/`, participation OAuth Worker under `auth/`, and the Lean verifier under `programs/`.
 - The website uses pinned `cf` + Cloudflare Vite plugin tooling. Follow `docs/deployment.md` for `npm ci`, existing tests, config checks, build-output checks and local preview tests. Keep deployment on `master`; never run a live deploy as a local check. Program verification has its own unchanged CI workflow.
 

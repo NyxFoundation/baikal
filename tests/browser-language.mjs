@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { call, evaluate, origin, output, screenshot, viewport } from "./browser-driver.mjs";
+import { homeCopy } from "./home-copy.mjs";
 
 const detail = "/programs/quic-encode-rv64";
 const evidence = [];
@@ -14,6 +15,12 @@ function check(path, lang, label) {
     links:[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))})`);
   assert.equal(value.path,path,label); assert.equal(value.lang,lang,label); assert.equal(value.saved,lang,label);
   assert.equal(value.title,"Mashu"); assert.equal(value.pending,false); assert.equal(value.visible,"visible");
+  if (path === "/") {
+    const copies = evaluate(`${JSON.stringify(homeCopy)}.map(([selector])=>{
+      const node=document.querySelector(selector); return [node.textContent,node.closest('[lang]').lang];
+    })`);
+    assert.deepEqual(copies, homeCopy.map(([, ja, en]) => [lang === "ja" ? ja : en, lang]), label);
+  }
   const params = new URLSearchParams(value.search);
   assert.equal(params.get("lang"),lang);
   for(const key of ["code","state","error","error_description","auth_error"]) assert.equal(params.has(key),false,label);
